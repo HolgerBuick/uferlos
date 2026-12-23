@@ -7,8 +7,8 @@ export const LEVELS = [
     ">..../....#",
     "#.P.......#",
     "#.........#",
-    "#####g#####"],"foes":{},"turns":1,"hold":3,"delay":2.5},
-  {"name":"Aufgewacht","tip":"strahl","foes":{"drone":1},"iv":3.2,"cap":3,"hold":5.6,"delay":2.5,"map":[
+    "#####g#####"],"foes":{},"turns":1,"iv":9,"hold":3,"world":0},
+  {"name":"Aufgewacht","tip":"strahl","foes":{"drone":1},"iv":3.2,"cap":3,"hold":5.6,"delay":2.5,"world":0,"map":[
     "###########",
     "#.#.......#",
     "#.........#",
@@ -17,7 +17,7 @@ export const LEVELS = [
     "#.........#",
     "g...\\.....#",
     "###########"],"turns":2},
-  {"name":"Umwege","tip":"fokus","foes":{"drone":1},"iv":4,"cap":3,"hold":6.2,"delay":2.5,"map":[
+  {"name":"Umwege","tip":"fokus","foes":{"drone":1},"iv":4,"cap":3,"hold":6,"delay":2.5,"world":0,"map":[
     "######v#g###",
     "#\\....\\...##",
     "#......#..##",
@@ -26,7 +26,7 @@ export const LEVELS = [
     "#/......\\..#",
     "#..........#",
     "############"],"turns":4},
-  {"name":"Sabotage","tip":"saboteur","foes":{"drone":3,"saboteur":2},"iv":2.72,"cap":5,"hold":6.8,"delay":2.5,"map":[
+  {"name":"Sabotage","tip":"saboteur","foes":{"drone":3,"saboteur":2},"iv":2.7,"cap":5,"hold":6.8,"delay":2.5,"world":0,"map":[
     "############",
     "#.........##",
     "#......##..#",
@@ -35,7 +35,7 @@ export const LEVELS = [
     "#........#.#",
     "#..../../#.#",
     "############"],"turns":3},
-  {"name":"Geteilt","tip":"teiler","foes":{"drone":4,"saboteur":1},"iv":2.48,"cap":5,"hold":7.4,"delay":2.5,"map":[
+  {"name":"Geteilt","tip":"teiler","foes":{"drone":4,"saboteur":1},"iv":2.5,"cap":5,"hold":7.4,"delay":2.5,"world":0,"map":[
     "######v#####",
     "#.....x...\\#",
     "#..........#",
@@ -45,7 +45,17 @@ export const LEVELS = [
     "#.#......./g",
     "#.#........#",
     "############"],"turns":4},
-  {"name":"Hörner","tip":"rammer","foes":{"drone":3,"rammer":3},"iv":2.4,"cap":6,"hold":8,"delay":2.5,"map":[
+  {"name":"Der Wächter","tip":"boss","foes":{"drone":1},"iv":5,"cap":3,"hold":3.5,"delay":2.5,"boss":{"name":"Der Wächter","hp":3},"world":0,"map":[
+    "#g##########",
+    "#/....../..#",
+    "#..........#",
+    "#......#...#",
+    "#.....P#...#",
+    "#..........#",
+    "#.....\\./..#",
+    "#..........#",
+    "######^#####"],"turns":3},
+  {"name":"Hörner","tip":"rammer","foes":{"drone":3,"rammer":3},"iv":2.4,"cap":6,"hold":8,"delay":2.5,"world":1,"map":[
     "##v##########",
     "#...........#",
     "#...........#",
@@ -55,7 +65,7 @@ export const LEVELS = [
     "#...........#",
     "g.\\..../../.#",
     "#############"],"turns":4},
-  {"name":"Zwei Sonnen","tip":"blau","foes":{"drone":4,"rammer":2,"saboteur":1},"iv":2.24,"cap":7,"hold":8.6,"delay":2.5,"map":[
+  {"name":"Zwei Sonnen","tip":"blau","foes":{"drone":4,"rammer":2,"saboteur":1},"iv":2.5,"cap":6,"hold":8,"delay":2.5,"world":1,"map":[
     "#b#####v#####",
     "#........\\./#",
     "#....#......#",
@@ -65,7 +75,7 @@ export const LEVELS = [
     "#.........#.#",
     "#...........#",
     "###########g#"],"turns":4},
-  {"name":"Unter Beschuss","tip":"shooter","foes":{"drone":3,"shooter":3},"iv":2.24,"cap":7,"hold":9.2,"delay":2.5,"map":[
+  {"name":"Unter Beschuss","tip":"shooter","foes":{"drone":3,"shooter":3},"iv":2.3,"cap":7,"hold":9,"delay":2.5,"world":1,"map":[
     "########vD###",
     "#......./..\\#",
     "#...........#",
@@ -75,17 +85,47 @@ export const LEVELS = [
     "#...b#.#....#",
     "#...#...g...#",
     "#############"],"turns":4},
-  {"name":"Weißglut","tip":"weiss","foes":{"drone":4,"shooter":2,"saboteur":1},"iv":2.56,"cap":7,"hold":9.8,"delay":2.5,"map":[
+  {"name":"Zellteilung","tip":"twin","foes":{"twin":4,"drone":1},"iv":2.9,"cap":6,"hold":8,"delay":2.5,"world":1,"map":[
     "#############",
+    "#.g..../....#",
+    "#.........#.#",
     "#...........#",
-    "#\\w./.#.....#",
+    "#.../.P.../.#",
     "#...........#",
-    ">\\../.P.....#",
-    "#..........##",
-    "#/../.......#",
+    "#..#........#",
+    "#...x..\\../.g",
+    "####^########"],"turns":4},
+  {"name":"Weißglut","tip":"weiss","foes":{"drone":4,"shooter":2,"saboteur":1},"iv":2.7,"cap":7,"hold":9,"delay":2.5,"world":1,"map":[
+    "#######v#D###",
+    "#...\\..\\.\\./#",
     "#...........#",
-    "####U########"],"turns":5},
-  {"name":"Koloss","tip":"brute","foes":{"drone":4,"brute":2},"iv":3.68,"cap":5,"hold":10.399999999999999,"delay":2.5,"map":[
+    "#.../w.\\....#",
+    "#....#P##...#",
+    "#...........#",
+    "#.....##....#",
+    "#...........#",
+    "#############"],"turns":5},
+  {"name":"Frostauge","tip":"boss","foes":{"drone":3,"saboteur":1},"iv":4.4,"cap":4,"hold":4,"delay":2.5,"boss":{"name":"Frostauge","hp":3},"world":1,"map":[
+    "###v#########",
+    "#...../.....g",
+    "#...........#",
+    "#..x....\\...#",
+    "#.....P.....#",
+    "g..\\#.......#",
+    "#...#.\\.\\...#",
+    "#...........#",
+    "#############"],"turns":3},
+  {"name":"Durch die Ringe","tip":"portal","foes":{"drone":4,"twin":2,"saboteur":1},"iv":2.6,"cap":7,"hold":8,"delay":2.5,"world":2,"map":[
+    "####g########",
+    "#.../.../...#",
+    "#...........#",
+    "#...#.../../#",
+    "#...#.P.....#",
+    "#...........#",
+    "#...1......1#",
+    "#......#...##",
+    "####^########"],"turns":4},
+  {"name":"Koloss","tip":"brute","foes":{"drone":4,"brute":2},"iv":3.7,"cap":5,"hold":9,"delay":2.5,"world":2,"map":[
     "########g#####",
     "#............#",
     "##..../.\\....g",
@@ -95,7 +135,17 @@ export const LEVELS = [
     "#..#.........#",
     "#./.../......#",
     "##############"],"turns":4},
-  {"name":"Spiegelkabinett","tip":"","foes":{"drone":4,"rammer":2,"shooter":2,"saboteur":1.5},"iv":1.84,"cap":9,"hold":11,"delay":2.5,"map":[
+  {"name":"Kreuzfeuer","tip":"","foes":{"shooter":3,"rammer":3,"drone":2},"iv":2.4,"cap":7,"hold":9,"delay":2.5,"world":2,"map":[
+    "#g#####b######",
+    "#............#",
+    "#.........#..#",
+    "#....\\./.....#",
+    "#......P.....#",
+    "#/......./.#.#",
+    "#...././.....#",
+    "###..##......#",
+    "#######U#^####"],"turns":5},
+  {"name":"Spiegelkabinett","tip":"","foes":{"drone":4,"rammer":2,"shooter":2,"saboteur":1.5},"iv":1.9,"cap":9,"hold":11,"delay":2.5,"world":2,"map":[
     "#########b####",
     "#...##.......#",
     "g./..........#",
@@ -106,7 +156,71 @@ export const LEVELS = [
     ">.\\../...X...#",
     "#............#",
     "#########b####"],"turns":5},
-  {"name":"Lichtbruch","tip":"","foes":{"drone":5,"rammer":2,"shooter":2,"saboteur":1.5,"brute":1.5},"iv":1.6,"cap":11,"hold":11.6,"delay":2.5,"map":[
+  {"name":"Glutnest","tip":"","foes":{"twin":3,"drone":3,"rammer":2},"iv":2.1,"cap":9,"hold":10,"delay":2.5,"world":2,"map":[
+    "##############",
+    "#...##./../..#",
+    "#..\\.........g",
+    "#....../.../##",
+    "#......P.....#",
+    "#............#",
+    ">..x.1#1.../.#",
+    "#............#",
+    "##########g###"],"turns":4},
+  {"name":"Der Schmied","tip":"boss","foes":{"drone":3,"rammer":1,"saboteur":1},"iv":3.8,"cap":5,"hold":4,"delay":2.5,"boss":{"name":"Der Schmied","hp":4},"world":2,"map":[
+    "####b##v######",
+    "#............#",
+    "#...........##",
+    "#...........g#",
+    "R.\\....P.....#",
+    "#............#",
+    "#............#",
+    "#./.\\.#/....\\#",
+    "##############"],"turns":4},
+  {"name":"Sternbild","tip":"","foes":{"drone":4,"shooter":2,"saboteur":2},"iv":2.2,"cap":9,"hold":10,"delay":2.5,"world":3,"map":[
+    "#####g########",
+    "#......\\../..#",
+    "#............#",
+    "#\\.../.1.....#",
+    "#............#",
+    "#......P../..g",
+    "#....\\.1.#..##",
+    "#...........##",
+    "#/.....X.....#",
+    "#######^######"],"turns":5},
+  {"name":"Doppelstern","tip":"","foes":{"drone":3,"twin":2,"rammer":2},"iv":2.1,"cap":9,"hold":10,"delay":2.5,"world":3,"map":[
+    "##############",
+    "#............#",
+    "#.#\\....../..#",
+    "#............#",
+    "#\\.X.........<",
+    "#......P.....#",
+    "#............#",
+    "g\\....\\..\\w/.#",
+    "#......#.....#",
+    "###########U##"],"turns":5},
+  {"name":"Finsternis","tip":"","foes":{"brute":2,"drone":4,"shooter":2},"iv":2.4,"cap":8,"hold":11,"delay":2.5,"world":3,"map":[
+    "##############",
+    "#............#",
+    "#..........#.#",
+    "##...........#",
+    "#.....#......#",
+    "#\\../..P./..\\#",
+    "#............#",
+    "#/.......\\#g/L",
+    "#...F........b",
+    "###########^##"],"turns":5},
+  {"name":"Milchstraße","tip":"","foes":{"twin":3,"rammer":2,"shooter":2,"saboteur":1},"iv":2,"cap":10,"hold":11,"delay":2.5,"world":3,"map":[
+    "#####D######g##",
+    "#.............#",
+    "#\\./..........#",
+    "#.............#",
+    ">/./.1....1.\\.#",
+    "#......P......#",
+    "#.........\\./.#",
+    "#............##",
+    "#...........b##",
+    "###############"],"turns":5},
+  {"name":"Lichtbruch","tip":"","foes":{"drone":5,"rammer":2,"shooter":2,"saboteur":1.5,"brute":1.5},"iv":1.6,"cap":11,"hold":11.6,"delay":2.5,"world":3,"map":[
     "#######D#######",
     "#...\\..x./.../#",
     "#.#...........#",
@@ -116,5 +230,16 @@ export const LEVELS = [
     "#.............#",
     "##...../...../#",
     "#.....##......#",
-    "#########w###w#"],"turns":5}
+    "#########w###w#"],"turns":5},
+  {"name":"Das schwarze Auge","tip":"boss","foes":{"drone":4,"rammer":1,"twin":2,"saboteur":1},"iv":3.2,"cap":6,"hold":4.5,"delay":2.5,"boss":{"name":"Das schwarze Auge","hp":5},"world":3,"map":[
+    "####g##########",
+    "#.............#",
+    "#.............#",
+    "#...\\....../..#",
+    "#.....\\w#.....#",
+    "#./....P...X..#",
+    "#.............#",
+    "#./...\\.....###",
+    "#.............#",
+    "#######U###^###"],"turns":4}
 ];

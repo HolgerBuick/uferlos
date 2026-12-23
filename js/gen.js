@@ -15,8 +15,9 @@ function attempt(R, o) {
   // Spiegel bevorzugt auf Zeilen/Spalten, in denen schon etwas steht: so entstehen lange, verzweigte Wege
   const lines = []; g.forEach((r, y) => r.forEach((c, x) => '><RL'.includes(c) ? lines.push([-1, y]) : '^vUD'.includes(c) && lines.push([x, -1])));
   const put = chars => { for (let k = 0; k < 60; k++) { let [x, y] = free(); if (lines.length && R() < .92) { const l = lines[int(lines.length)]; if (l[0] >= 0) x = l[0]; else y = l[1]; }
-    if (g[y][x] !== '.' || [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].some(([a, b]) => '/\\xXfF'.includes(g[y + b][x + a]))) continue;
+    if (g[y][x] !== '.' || [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].some(([a, b]) => '/\\xXfF12'.includes(g[y + b][x + a]))) continue;
     g[y][x] = chars[int(2)]; lines.push([x, -1], [-1, y]); return true; } return false; };
+  if (o.portal && !(put('11') && put('11'))) return null;
   for (let k = 0; k < (o.split || 0); k++) if (!put('xX')) return null;
   for (let k = 0; k < o.rot; k++) if (!put('/\\')) return null;
   for (let k = 0; k < (o.fixed || 0); k++) if (!put('fF')) return null;
@@ -30,11 +31,11 @@ function attempt(R, o) {
   if (idx.some(i => [0, 1, 2, 3].every(d => solid(map, i % w + DX[d], (i / w | 0) + DY[d])))) return null;
 
   const N = 1 << idx.length, base = map.cells.map(c => c.o), all = [];
-  for (let s = 0; s < N; s++) { idx.forEach((i, k) => map.cells[i].o = s >> k & 1); const t = trace(map); all.push({ hits: t.hits, used: idx.filter(i => t.touched[i]).length }); }
+  for (let s = 0; s < N; s++) { idx.forEach((i, k) => map.cells[i].o = s >> k & 1); const t = trace(map); all.push({ hits: t.hits, used: idx.filter(i => t.touched[i]).length, port: map.cells.some((c, i) => c.t === 'o' && t.touched[i]) }); }
   let best = null;
   for (let k = 0; k < 24; k++) {
     const s = int(N), hits = Object.entries(all[s].hits).filter(([i]) => map.cells[i].t === '#');
-    if (hits.length < o.recv) continue;
+    if (hits.length < o.recv || o.portal && !all[s].port) continue;
     hits.sort(() => R() - .5); hits.sort((a, b) => (o.white ? (b[1] === 3) - (a[1] === 3) : 0));
     const pick = hits.slice(0, o.recv); if (o.white && pick[0][1] !== 3) continue;
     if (o.colors === 2 && new Set(pick.map(p => p[1])).size < Math.min(2, o.recv)) continue;
@@ -56,16 +57,21 @@ function attempt(R, o) {
 }
 export function generate(seed, o, tries = 60) {
   const R = random(seed); let best = null, relaxed = o;
-  for (let k = 0; k < tries || !best; k++) { if (k > 800) relaxed = { ...o, turns: 1, white: false, split: 0, colors: 1, recv: 1 }; const a = attempt(R, relaxed); if (a && (!best || a.score > best.score)) best = a; }
+  for (let k = 0; k < tries || !best; k++) { if (k > 1500) relaxed = { ...o, turns: 1, white: false, split: 0, colors: 1, recv: 1, portal: 0 }; const a = attempt(R, relaxed); if (a && (!best || a.score > best.score)) best = a; }
   return best;
 }
 
-// Endlosmodus: Raum n (ab 0) wird mit jeder Stufe groesser, dichter und voller
+// Endlosmodus: Raum n (ab 0) wird mit jeder Stufe dichter und voller; jeder fuenfte Raum ist ein Boss
+export const BOSSES = ['Der Wächter', 'Frostauge', 'Der Schmied', 'Das schwarze Auge'];
 export function endless(n, seed) {
-  const big = Math.min(4, n >> 2), o = {
-    w: 11 + big, h: 8 + (big >> 1), rot: Math.min(7, 3 + (n >> 1)), split: n > 2 ? 1 + (n % 5 === 4) : 0, colors: n > 3 && n % 2 ? 2 : 1,
-    recv: n > 2 ? 2 : 1, white: n > 5 && n % 4 === 3, walls: 2 + (n % 4), fixed: n > 6 ? 1 : 0, turns: Math.min(4, 2 + (n >> 2)) };
+  const big = Math.min(4, n >> 2), boss = n % 5 === 4, o = {
+    w: 11 + big, h: 8 + (big >> 1), rot: Math.min(7, 3 + (n >> 1)) - (boss ? 1 : 0), split: n > 2 ? 1 + (n % 5 === 3 && n > 6) : 0, colors: n > 3 && n % 2 ? 2 : 1, portal: n > 4 && n % 3 === 0,
+    recv: n > 2 ? 2 : 1, white: n > 5 && n % 4 === 3, walls: boss ? 1 : 2 + (n % 4), fixed: n > 6 ? 1 : 0, turns: Math.min(4, 2 + (n >> 2)) - (boss ? 1 : 0) };
   const g = generate(seed * 7919 + n * 104729, o, 40), foes = { drone: 5 };
-  if (n > 0) foes.saboteur = 1.5; if (n > 1) foes.rammer = 2; if (n > 3) foes.shooter = 2; if (n > 5) foes.brute = 1;
-  return { name: 'Raum ' + (n + 1), map: g.map, turns: g.turns, foes, iv: Math.max(1.2, 3.1 - n * .14), cap: Math.min(13, 4 + n), delay: 2.5, hold: 5 + Math.min(7, n * .5) };
+  if (n > 0) foes.saboteur = 1.5; if (n > 1) foes.rammer = 2; if (n > 2) foes.twin = 2; if (n > 3) foes.shooter = 2; if (n > 5) foes.brute = 1;
+  if (boss) { delete foes.brute; delete foes.shooter; }
+  return { name: boss ? BOSSES[(n / 5 | 0) % 4] : 'Raum ' + (n + 1), map: g.map, turns: g.turns, foes, world: (n / 5 | 0) % 4, boss: boss ? { name: BOSSES[(n / 5 | 0) % 4], hp: Math.min(5, 3 + (n / 10 | 0)) } : undefined,
+    iv: Math.max(1.2, 3.1 - n * .14) * (boss ? 1.6 : 1), cap: Math.min(13, 4 + n) - (boss ? 2 : 0), delay: 2.5, hold: boss ? 4 : 5 + Math.min(7, n * .5) };
 }
+// Drei Upgrades zur Auswahl; gleicher Seed, gleiches Angebot
+export function offer(n, seed, have, all) { const R = random(seed * 31 + n * 977), l = Object.keys(all).filter(k => (have[k] || 0) < all[k].max); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l.slice(0, 3); }

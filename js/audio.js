@@ -1,5 +1,5 @@
 // Alle Klaenge entstehen im Browser. Die Musik hat Schichten, die mit der Gefahr lauter werden.
-let ac = null, out, music, filt, noise, muted = false, step = 0, next = 0, heat = 0, target = 0;
+let ac = null, out, music, filt, noise, muted = false, shift = 0, step = 0, next = 0, heat = 0, target = 0;
 const hz = n => 440 * 2 ** ((n - 69) / 12), ROOTS = [38, 38, 34, 36], SCALE = [0, 3, 5, 7, 10, 12, 15, 17];
 export function unlock() {
   if (ac) { if (ac.state === 'suspended') ac.resume().catch(() => {}); return; }
@@ -8,6 +8,7 @@ export function unlock() {
   filt = ac.createBiquadFilter(); filt.type = 'lowpass'; filt.frequency.value = 9000; music = ac.createGain(); music.gain.value = .5; music.connect(filt); filt.connect(out);
   noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; next = ac.currentTime + .1; ac.resume().catch(() => {});
 }
+export function world(root) { shift = root; }
 export function mute(v) { muted = v; if (ac) out.gain.setTargetAtTime(v ? 0 : .8, ac.currentTime, .03); }
 export function sleep(v) { if (ac) (v ? ac.suspend() : ac.resume()).catch(() => {}); }
 function tone(f, t, d, vol, type = 'triangle', to = f, dest = out) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to !== f) o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g); g.connect(dest); o.start(t); o.stop(t + d + .02); }
@@ -29,6 +30,13 @@ export function sfx(e) {
     case 'focus': tone(500, t, .5, .16, 'sine', 120); break;
     case 'unfocus': tone(130, t, .3, .14, 'sine', 480); break;
     case 'charge': [62, 69, 74].forEach((n, i) => tone(hz(n), t + i * .07, .4, .16)); break;
+    case 'zone': tone(240, t, .5, .16, 'sawtooth', 90); break;
+    case 'boom': tone(80, t, .5, .6, 'sine', 28); hiss(t, .4, .5, 2500, .6, 'lowpass', 150); break;
+    case 'roar': tone(70, t, .9, .4, 'sawtooth', 38); hiss(t, .8, .3, 500, 1, 'bandpass', 200); break;
+    case 'lance': tone(60, t, 1.2, .7, 'sine', 25); hiss(t, 1, .6, 7000, .5, 'lowpass', 200); [62, 69, 74, 81].forEach((n, i) => tone(hz(n), t + i * .05, .9, .16, 'sawtooth')); break;
+    case 'pick': tone(hz(74), t, .12, .16); tone(hz(e.t === 'heart' ? 81 : 78), t + .07, .2, .16); break;
+    case 'shield': tone(900, t, .3, .2, 'triangle', 300); break;
+    case 'orb': tone(1100, t, .1, .1); break;
     case 'revive': [57, 62, 69].forEach((n, i) => tone(hz(n), t + i * .08, .3, .18)); break;
     case 'won': [62, 66, 69, 74, 78, 81].forEach((n, i) => tone(hz(n), t + i * .08, 1.1, .18)); hiss(t, 1.2, .35, 6000, .5, 'lowpass', 300); break;
     case 'lost': [57, 53, 50, 45].forEach((n, i) => tone(hz(n), t + i * .16, .6, .18, 'sawtooth')); break;
@@ -39,7 +47,7 @@ export function musicTick(danger, focus) {
   if (!ac || ac.state !== 'running') return; target = danger; heat += (target - heat) * .02; filt.frequency.setTargetAtTime(focus ? 380 : 2500 + heat * 7000, ac.currentTime, .08);
   if (next < ac.currentTime - .3) next = ac.currentTime + .05; const beat = 60 / 126 / 4;
   while (next < ac.currentTime + .12) {
-    const s = step % 16, bar = (step >> 4) % 8, root = ROOTS[bar >> 1], t = next;
+    const s = step % 16, bar = (step >> 4) % 8, root = ROOTS[bar >> 1] + shift, t = next;
     if (s % 8 === 0 || heat > .35 && s % 4 === 0) tone(130, t, .16, .55, 'sine', 42, music);
     if (heat > .2 && s % 8 === 4) hiss(t, .13, .28, 1700, .7, 'bandpass', 900, music);
     if (heat > .12 && (s % 4 === 2 || heat > .6)) hiss(t, .04, .14, 8000, 1, 'highpass', 8000, music);

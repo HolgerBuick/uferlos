@@ -1,14 +1,18 @@
-import { create, step, solve, flip, turnable, trace, STEP } from './sim.js';
+import { create, step, solve, flip, turnable, trace, STEP, PERKS } from './sim.js';
 import { LEVELS } from './levels.js';
-import { endless } from './gen.js';
+import { endless, offer } from './gen.js';
+import { WORLDS } from './worlds.js';
 import { createView } from './render.js';
 import { createInput } from './input.js';
 import * as snd from './audio.js';
 import { setupApp, share, toast } from './app.js';
 
 const $ = id => document.getElementById(id), body = document.body;
-const KEY = 'lichtbruch', save = { stars: [], endless: 0, score: 0, sound: true };
+const KEY = 'lichtbruch', save = { done: {}, daily: {}, endless: 0, score: 0, sound: true };
 try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch {}
+// Spielstaende der ersten Fassung hingen an der Levelnummer, jetzt am Namen
+if (Array.isArray(save.stars)) { ['Erstes Licht', 'Aufgewacht', 'Umwege', 'Sabotage', 'Geteilt', 'Hörner', 'Zwei Sonnen', 'Unter Beschuss', 'Weißglut', 'Koloss', 'Spiegelkabinett', 'Lichtbruch'].forEach((n, i) => { if (save.stars[i]) save.done[n] = Math.max(save.done[n] || 0, save.stars[i]); }); delete save.stars; }
+const starsOf = i => save.done[LEVELS[i]?.name] || 0;
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch {} };
 
 let touch = matchMedia('(pointer: coarse)').matches; const setTouch = v => { touch = v; body.classList.toggle('touch', v); }; setTouch(touch);
@@ -27,36 +31,50 @@ const TIPS = {
   blau: () => 'Zwei Farben: Die Raute braucht blaues, die Kugel goldenes Licht.',
   shooter: () => 'Schützen halten Abstand. Bring den Strahl zu ihnen oder nimm Deckung.',
   weiss: () => 'Der Stern braucht goldenes und blaues Licht zugleich.',
+  twin: () => 'Spalter zerfallen beim Verbrennen in zwei flinke Splitter. Bleib danach in Bewegung.',
+  portal: () => 'Licht, das in ein Portal fällt, kommt aus dem anderen heraus, in derselben Richtung.',
+  boss: () => 'Lade die Kristalle voll, dann trifft das Licht den Boss. Danach verdreht er alle Spiegel. Raus aus den roten Kreisen!',
   brute: () => 'Kolosse schlucken das Licht. Solange einer im Strahl steht, wird es dahinter dunkel. Er verbrennt langsam.',
 };
-$('foelist').innerHTML = [['Drohne', 'jagt dich, verbrennt sofort'], ['Saboteur', 'verdreht Spiegel, stirbt auch durch Sprint'], ['Stürmer', 'nimmt Anlauf und rammt'], ['Schütze', 'schießt aus der Distanz'], ['Koloss', 'langsam, zäh, blockiert den Strahl']].map(([a, b]) => `<li><b>${a}:</b> ${b}</li>`).join('');
+$('foelist').innerHTML = [['Drohne', 'jagt dich, verbrennt sofort'], ['Saboteur', 'verdreht Spiegel, stirbt auch durch Sprint'], ['Stürmer', 'nimmt Anlauf und rammt'], ['Schütze', 'schießt aus der Distanz'], ['Spalter', 'zerfällt in zwei schnelle Splitter'], ['Koloss', 'langsam, zäh, blockiert den Strahl']].map(([a, b]) => `<li><b>${a}:</b> ${b}</li>`).join('');
 
 /* ---------- Ablauf ---------- */
 let s, screen = 'title', run = null, acc = 0, freeze = 0, demoT = 0, endT = 0, hintUsed = false;
 function show(name) { screen = body.dataset.screen = name; input.active = name === 'play'; if (name !== 'play') $('veil').className = ''; app.safe(name === 'title' || name === 'levels' || name === 'howto'); }
 const app = setupApp();
-function demo() { s = create({ map: LEVELS[7].map, hold: 1e9 }); s.status = 'demo'; run = null; }
-function levelOf(r) { return r.mode === 'endless' ? endless(r.n, r.seed) : LEVELS[r.n]; }
+function demo() { const w = [0, 1, 2, 3].filter(k => k === 0 || starsOf(k * 6 - 1)).pop(); s = create({ map: LEVELS.find(l => l.name === 'Unter Beschuss').map, hold: 1e9, world: w }); snd.world(WORLDS[w].root); s.status = 'demo'; run = null; }
+function levelOf(r) { return r.mode === 'level' ? LEVELS[r.n] : endless(r.n, r.seed); }
 function start(r) {
   run = r; const l = r.level = levelOf(r); hintUsed = false;
-  s = create(l, { players: r.players, seed: (Math.random() * 2 ** 31) | 0, hp: r.hp || 5, score: r.score || 0 });
-  acc = endT = 0; freeze = 0; hudKey = ''; $('rname').textContent = r.mode === 'endless' ? l.name : r.n + 1 + '. ' + l.name; $('rtip').textContent = TIPS[l.tip] ? TIPS[l.tip]() : 'Schau dir den Raum in Ruhe an. Die Zeit läuft erst, wenn du startest.'; show('ready');
+  s = create(l, { players: r.players, seed: r.mode === 'daily' ? r.seed * 101 + r.n : (Math.random() * 2 ** 31) | 0, hp: r.hp, score: r.score || 0, perks: r.perks });
+  snd.world(WORLDS[s.world].root); $('bossbar').hidden = !s.boss; $('hud').classList.toggle('boss', !!s.boss);
+  acc = endT = 0; freeze = 0; hudKey = ''; $('rname').textContent = r.mode === 'level' ? r.n + 1 + '. ' + l.name : l.boss ? 'Raum ' + (r.n + 1) + ': ' + l.name : l.name; $('rtip').textContent = l.boss ? TIPS.boss() : TIPS[l.tip] ? TIPS[l.tip]() : 'Schau dir den Raum in Ruhe an. Die Zeit läuft erst, wenn du startest.'; show('ready');
 }
-const go = () => { if (screen === 'ready') { show('play'); call('Los'); } };
+const go = () => { if (screen === 'ready') { show('play'); call(s.boss ? s.boss.name : 'Los'); } };
 function pause() { if (screen === 'play') show('paused'); }
-function par(l) { return Math.round(l.hold + 14 + l.turns * 7); }
+function par(l) { return Math.round((l.hold + 14 + l.turns * 7) * (l.boss ? l.boss.hp * .8 : 1)); }
 function finish() {
-  const won = s.status === 'won', r = run, end = r.mode === 'endless', time = Math.round(s.t); let stars = 0, text;
-  if (won && end) { start({ ...r, n: r.n + 1, score: s.score + 100 * (r.n + 1), hp: Math.min(5, Math.max(1, Math.max(...s.players.map(p => p.hp))) + 1) }); return; }
-  if (end) { const best = s.score > save.score; save.score = Math.max(save.score, s.score); save.endless = Math.max(save.endless, r.n + 1); text = `Raum ${r.n + 1}, ${s.score} Punkte. ${best ? 'Neuer Rekord!' : 'Rekord: ' + save.score + ' Punkte.'}`; }
-  else if (won) { stars = 1 + (time <= par(r.level)) + (s.hits <= 1 && !hintUsed); save.stars[r.n] = Math.max(save.stars[r.n] || 0, stars); text = `Zeit ${time} s (Ziel ${par(r.level)} s), Treffer ${s.hits} (Ziel höchstens 1${hintUsed ? ', ohne Tipp' : ''}), ${s.kills} Abschüsse.`; }
+  const won = s.status === 'won', r = run, end = r.mode !== 'level', time = Math.round(s.t); let stars = 0, text;
+  if (won && end) { choose({ ...r, n: r.n + 1, score: s.score + 100 * (r.n + 1), hp: Math.max(...s.players.map(p => p.hp)) + 1 }); return; }
+  if (end) { if (r.mode === 'daily') { const d = save.daily, first = d.date !== r.date; if (first || s.score > d.score) save.daily = { date: r.date, score: s.score, room: r.n + 1 }; }
+    const best = s.score > save.score; save.score = Math.max(save.score, s.score); save.endless = Math.max(save.endless, r.n + 1); text = r.mode === 'daily' ? `Tagesraum vom ${r.date}: Raum ${r.n + 1}, ${s.score} Punkte. Dein Bestwert heute: ${save.daily.score}. Du darfst es heute beliebig oft versuchen.` : `Raum ${r.n + 1}, ${s.score} Punkte. ${best ? 'Neuer Rekord!' : 'Rekord: ' + save.score + ' Punkte.'}`; }
+  else if (won) { stars = 1 + (time <= par(r.level)) + (s.hits <= 1 && !hintUsed); save.done[r.level.name] = Math.max(starsOf(r.n), stars); text = `Zeit ${time} s (Ziel ${par(r.level)} s), Treffer ${s.hits} (Ziel höchstens 1${hintUsed ? ', ohne Tipp' : ''}), ${s.kills} Abschüsse.`; }
   else text = 'Der Schwarm war schneller. Tipp: Bleib hinter dem Strahl und lock die Gegner hindurch.';
-  store(); $('oname').textContent = won ? (r.n === LEVELS.length - 1 ? 'Alles leuchtet!' : 'Geschafft') : end ? 'Licht aus' : 'Erloschen';
+  store(); $('oname').textContent = won ? (r.n === LEVELS.length - 1 ? 'Alles leuchtet!' : r.level.boss ? 'Boss besiegt' : 'Geschafft') : end ? 'Licht aus' : 'Erloschen';
   $('stars').innerHTML = won ? [1, 2, 3].map(i => `<i class="star big ${i <= stars ? 'on' : ''}"></i>`).join('') : ''; $('ostat').textContent = text;
   const more = won && r.n + 1 < LEVELS.length; $('next').hidden = !won; $('next').textContent = more ? 'Nächstes Level' : 'Endlosmodus'; $('again').classList.toggle('main', !won); $('share2').hidden = !app.canShare || !(won || end);
-  $('share2').onclick = () => share(end ? `Ich bin in Lichtbruch bis Raum ${r.n + 1} gekommen: ${s.score} Punkte. Schaffst du mehr?` : `Lichtbruch, Level ${r.n + 1} in ${time} Sekunden geschafft. Bist du schneller?`); show('over'); ($(won ? 'next' : 'again')).focus({ preventScroll: true });
+  $('share2').onclick = () => share(r.mode === 'daily' ? `Lichtbruch, Tagesraum vom ${r.date}: Raum ${r.n + 1}, ${s.score} Punkte. Heute haben alle dieselben Räume. Schlägst du mich?` : end ? `Ich bin in Lichtbruch bis Raum ${r.n + 1} gekommen: ${s.score} Punkte. Schaffst du mehr?` : `Lichtbruch, Level ${r.n + 1} in ${time} Sekunden geschafft. Bist du schneller?`); show('over'); ($(won ? 'next' : 'again')).focus({ preventScroll: true });
 }
 const fresh = (mode, n, players = 1) => start({ mode, n, players, seed: 1 + (Math.random() * 1e6 | 0) });
+const today = () => { const d = new Date(); return { date: `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}`, seed: d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate() }; };
+const daily = () => start({ mode: 'daily', n: 0, players: 1, ...today() });
+const ICON = { speed: 'M4 7h9M2 12h12M5 17h8M14 5l7 7-7 7', dash: 'M4 6l6 6-6 6M12 6l6 6-6 6', nova: 'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2', reach: 'M3 12h14M13 7l5 5-5 5M21 5v14', heart: 'M12 20C4 14 3 10 4 7.5C5.5 4 10 4 12 8C14 4 18.5 4 20 7.5C21 10 20 14 12 20z', focus: 'M7 3h10M7 21h10M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9s8 4 8 9', hold: 'M12 2l7 9-7 11-7-11zM5 11h14', shield: 'M12 3l8 3v6c0 5-4 8-8 9c-4-1-8-4-8-9V6z', orb: 'M12 10a2 2 0 1 0 0 4a2 2 0 1 0 0-4M20 12a8 8 0 1 1-3-6.2M18 4a1.5 1.5 0 1 0 0 3a1.5 1.5 0 1 0 0-3', chain: 'M13 2L5 13h6l-1 9 9-12h-6z' };
+function choose(r) {
+  const l = offer(r.n, r.seed, r.perks || {}, PERKS); if (!l.length) return start(r); run = r; run.level = r.level;
+  $('pinfo').textContent = `Raum ${r.n} geschafft, ${r.score} Punkte. Als Nächstes: Raum ${r.n + 1}${r.n % 5 === 4 ? ', ein Boss' : ''}.`;
+  $('cards').innerHTML = l.map(k => { const n = r.perks?.[k] || 0; return `<button data-k="${k}"><svg viewBox="0 0 24 24"><path d="${ICON[k]}"/></svg><b>${PERKS[k].name}</b><span>${PERKS[k].text}</span><small>${n ? 'Stufe ' + (n + 1) : 'Neu'}</small></button>`; }).join('');
+  $('cards').querySelectorAll('button').forEach(b => b.onclick = () => { const k = b.dataset.k, perks = { ...r.perks, [k]: (r.perks?.[k] || 0) + 1 }; start({ ...r, perks, hp: r.hp + (k === 'heart' ? 2 : 0) }); }); show('perk');
+}
 const menu = () => { demo(); show('title'); };
 
 /* ---------- Anzeige ---------- */
@@ -65,9 +83,10 @@ const call = t => { const c = $('call'); c.textContent = t; c.classList.remove('
 function pop(x, y, t) { const [a, b] = view.screen(x, y), e = document.createElement('span'); e.textContent = t; e.style.left = a + 'px'; e.style.top = b + 'px'; $('pops').append(e); setTimeout(() => e.remove(), 800); }
 function hud() {
   const cr = []; s.map.cells.forEach((c, i) => c.t === 'r' && cr.push(`<i class="g${c.c}${s.light.hits[i] === c.c ? ' on' : ''}"></i>`));
-  const k = cr.join('') + s.players.map(p => p.hp) + s.score + '|' + s.combo;
+  const k = cr.join('') + s.players.map(p => p.hp) + s.players.map(p => p.shield) + s.score + '|' + s.combo;
   if (k !== hudKey) { hudKey = k; $('gems').innerHTML = cr.join(''); $('life').innerHTML = s.players.map((p, i) => `<div style="--c:${i ? '#5fe0b0' : '#ff6a4d'}">` + Array.from({ length: p.maxHp }, (_, n) => `<i class="${n < p.hp ? 'on' : ''}"></i>`).join('') + '</div>').join(''); $('score').textContent = s.score; const m = Math.min(8, 1 + (s.combo - 1 >> 1)); $('combo').textContent = s.combo > 2 ? m + '-fach' : ''; }
   $('bar').firstElementChild.style.transform = `scaleX(${Math.min(1, s.charge / s.hold)})`; $('energy').firstElementChild.style.transform = `scaleX(${s.energy})`;
+  if (s.boss) { const b = $('bossbar'), k = s.boss.name + s.boss.hp; if (b.dataset.k !== k) { b.dataset.k = k; b.firstElementChild.textContent = s.boss.name; b.lastElementChild.innerHTML = Array.from({ length: s.boss.max }, (_, i) => `<i class="${i < s.boss.hp ? 'on' : ''}"></i>`).join(''); } }
   body.classList.toggle('near', s.players[0].near >= 0); const v = $('veil'); if (!v.classList.contains('hit')) v.className = s.focus ? 'focus' : s.players.some(p => p.hp === 1) ? 'low' : '';
 }
 const buzz = n => { try { touch && navigator.vibrate?.(n); } catch {} };
@@ -77,7 +96,8 @@ function events() {
     if (e.k === 'kill') { if (e.pts) pop(e.x, e.y, '+' + e.pts); freeze = Math.max(freeze, e.t === 'brute' ? .09 : .035); }
     if (e.k === 'hurt') { freeze = .1; buzz(60); const v = $('veil'); v.className = 'hit'; setTimeout(() => v.classList.remove('hit'), 140); }
     if (e.k === 'turn' && e.by >= 0) buzz(12); if (e.k === 'nova') { freeze = .05; buzz(30); }
-    if (e.k === 'charge') call('Halte das Licht'); if (e.k === 'won') { call('Lichtbruch'); buzz([40, 40, 120]); }
+    if (e.k === 'lance') { freeze = .16; call(e.left === 1 ? 'Noch ein Treffer' : 'Treffer'); buzz([30, 30, 90]); } if (e.k === 'boom') buzz(25);
+    if (e.k === 'charge') call('Halte das Licht'); if (e.k === 'won') { freeze = .12; call(s.boss ? 'Boss besiegt' : 'Geschafft'); buzz([40, 40, 120]); }
   }
 }
 
@@ -90,22 +110,22 @@ function frame(now) {
     if (freeze > 0) freeze -= dt; else acc += dt;
     while (acc >= STEP) { acc -= STEP; if (s.status !== 'play') { acc = 0; break; } step(s, input.read(s.players.length)); events(); }
     if (s.status !== 'play' && (endT += dt) > 1.5) finish(); hud();
-    let danger = .15 + s.enemies.length * .09 + (s.charge > 0 ? .45 : 0); snd.musicTick(s.status === 'play' ? Math.min(1, danger) : 0, s.focus);
+    let danger = .15 + s.enemies.length * .09 + (s.charge > 0 ? .45 : 0) + (s.boss ? .35 : 0); snd.musicTick(s.status === 'play' ? Math.min(1, danger) : 0, s.focus);
     // Zu langsam? Dann Aufloesung schrittweise senken
-    slow = dt > .024 ? slow + 1 : Math.max(0, slow - .5); if (slow > 50 && quality > .5) { quality -= .17; slow = 0; view.resize(quality); }
+    slow = dt > .024 ? slow + 1 : Math.max(0, slow - .5); if (slow > 50 && (quality > .5 || view.hasBloom)) { slow = 0; if (quality > .7) quality -= .15; else if (view.hasBloom) view.bloom(false); else quality -= .1; view.resize(quality); }
   } else { snd.musicTick(0, screen === 'paused'); if (!run && (demoT += dt) > 1.6) { demoT = 0; const c = s.map.cells.map((q, i) => turnable(q) ? i : -1).filter(i => i >= 0), i = c[Math.random() * c.length | 0]; s.events = []; flip(s, i, 0); s.light = trace(s.map); for (const e of s.events) view.event(e); } if (screen === 'ready') hud(); }
   if (!document.hidden) view.draw(s, screen === 'paused' ? 0 : dt, run ? screen === 'ready' ? 'overview' : 'play' : 'title');
 }
 
 /* ---------- Knoepfe ---------- */
 const on = (id, f) => $(id).addEventListener('click', f);
-on('play', () => { const n = LEVELS.findIndex((_, i) => !save.stars[i]); fresh('level', n < 0 ? 0 : n); });
-on('toLevels', () => { $('grid').innerHTML = LEVELS.map((l, i) => `<button data-n="${i}" ${i && !save.stars[i - 1] && !save.stars[i] ? 'disabled' : ''}>${i + 1}. ${l.name}<i>${[1, 2, 3].map(k => `<i class="star ${k <= (save.stars[i] || 0) ? 'on' : ''}"></i>`).join('')}</i></button>`).join(''); show('levels'); });
+on('play', () => { const n = LEVELS.findIndex((_, i) => !starsOf(i)); fresh('level', n < 0 ? 0 : n); });
+on('toLevels', () => { $('grid').innerHTML = LEVELS.map((l, i) => `${i % 6 ? '' : `<h3>${WORLDS[l.world].name}</h3>`}<button data-n="${i}" class="${l.boss ? 'boss' : ''}" ${i && !starsOf(i - 1) && !starsOf(i) ? 'disabled' : ''}>${i + 1}. ${l.name}<i>${[1, 2, 3].map(k => `<i class="star ${k <= starsOf(i) ? 'on' : ''}"></i>`).join('')}</i></button>`).join(''); show('levels'); });
 $('grid').addEventListener('click', e => { const b = e.target.closest('button'); if (b) fresh('level', +b.dataset.n); });
-on('endless', () => fresh('endless', 0)); on('coop', () => { fresh('endless', 0, 2); $('rtip').textContent = 'Spieler 1: WASD, E, Leertaste, Q. Spieler 2: Pfeile, Enter, rechte Umschalttaste, Minus oder Gamepad. Wer fällt, steht wieder auf, wenn der andere daneben bleibt.'; });
+on('endless', () => fresh('endless', 0)); on('daily', daily); on('coop', () => { fresh('endless', 0, 2); $('rtip').textContent = 'Spieler 1: WASD, E, Leertaste, Q. Spieler 2: Pfeile, Enter, rechte Umschalttaste, Minus oder Gamepad. Wer fällt, steht wieder auf, wenn der andere daneben bleibt.'; });
 on('help', () => show('howto')); document.querySelectorAll('.back').forEach(b => b.onclick = () => show('title'));
-on('go', go); on('pause', pause); on('resume', () => show('play')); on('retry', () => start(run.mode === 'endless' ? { ...run, n: 0, score: 0, hp: 5 } : run)); on('quit', menu); on('quit2', menu);
-on('again', () => run.mode === 'endless' ? fresh('endless', 0, run.players) : start(run)); on('next', () => run.n + 1 < LEVELS.length ? start({ ...run, n: run.n + 1 }) : fresh('endless', 0));
+on('go', go); on('pause', pause); on('resume', () => show('play')); on('retry', () => start(run.mode === 'level' ? run : { ...run, n: 0, score: 0, hp: undefined, perks: undefined })); on('quit', menu); on('quit2', menu);
+on('again', () => run.mode === 'daily' ? daily() : run.mode === 'endless' ? fresh('endless', 0, run.players) : start(run)); on('next', () => run.n + 1 < LEVELS.length ? start({ ...run, n: run.n + 1 }) : fresh('endless', 0));
 on('hint', () => { const r = solve(s.map); if (r && r.turns.length) { hintUsed = true; view.hint(r.turns[0]); show('play'); } else { show('play'); toast('Die Spiegel stehen richtig. Halte das Licht!'); } });
 on('share', () => share('Lichtbruch: Dreh Spiegel, lenk das Licht, überleb den Schwarm.'));
 const sound = () => { for (const i of ['sound', 'sound2']) { $(i).textContent = save.sound ? 'Ton an' : 'Ton aus'; $(i).setAttribute('aria-pressed', save.sound); } snd.mute(!save.sound); };
@@ -117,6 +137,6 @@ for (const k of ['gesturestart', 'dblclick']) document.addEventListener(k, e => 
 
 // Spielstand ueber ein Neuladen retten (nur wenn die Umgebung das anbietet)
 const hot = window.claude?.hot; hot?.snapshot?.(() => run && s.status === 'play' ? { s, run: { ...run, level: 0 } } : {});
-const boot = d => { if (d?.s && d.run) { run = { ...d.run }; run.level = levelOf(run); s = d.s; show('paused'); } else { demo(); show('title'); } fit(); requestAnimationFrame(frame); };
+const boot = d => { if (d?.s?.mod && d.run) { run = { ...d.run }; run.level = levelOf(run); s = d.s; show('paused'); } else { demo(); show('title'); } fit(); requestAnimationFrame(frame); };
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 window.lichtbruch = { get state() { return s; }, get info() { return view.info; }, start: fresh, go };   // fuer Tests und Neugierige

@@ -1,8 +1,8 @@
 // Offline-Betrieb und automatische Updates.
 // VERSION und FILES schreibt tools/stamp.mjs. Aendert sich eine Datei, aendert sich VERSION: der Browser laedt
 // die neue Fassung komplett im Hintergrund, erst danach wird umgeschaltet. So mischen sich nie alte und neue Dateien.
-const VERSION = 'aa60c16d21';
-const FILES = ["./","style.css","manifest.webmanifest","js/app.js","js/audio.js","js/gen.js","js/input.js","js/levels.js","js/main.js","js/render.js","js/sim.js","vendor/three.module.min.js","fonts/marcellus-latin-400-normal.woff2","icons/apple-touch-icon.png","icons/icon-192.png","icons/icon-512.png","icons/icon-maskable-512.png"];
+const VERSION = '5c3ff4b58f';
+const FILES = ["./","style.css","manifest.webmanifest","js/app.js","js/audio.js","js/gen.js","js/input.js","js/levels.js","js/main.js","js/post.js","js/render.js","js/sim.js","js/worlds.js","vendor/three.module.min.js","fonts/marcellus-latin-400-normal.woff2","icons/apple-touch-icon.png","icons/icon-192.png","icons/icon-512.png","icons/icon-maskable-512.png"];
 const CACHE = 'lichtbruch-' + VERSION;
 const load = async () => { const c = await caches.open(CACHE); await Promise.all(FILES.map(async f => { if (!(await c.match(f))) { const r = await fetch(new Request(f, { cache: 'reload' })); if (!r.ok) throw new Error(f); await c.put(f, r); } })); };
 self.addEventListener('install', e => e.waitUntil(load().then(() => self.skipWaiting())));

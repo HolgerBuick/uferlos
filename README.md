@@ -5,7 +5,10 @@
 **Adresse (sobald GitHub Pages eingeschaltet ist):** https://holgerbuick.github.io/3d-game/
 
 ## Spielen
-- 12 Level, Endlosmodus mit immer neuen, garantiert lösbaren Räumen, und zu zweit an einem Gerät (Tastatur und/oder Gamepad).
+- 24 Level in vier Welten, jede endet mit einem Boss.
+- Endlosmodus mit immer neuen, garantiert lösbaren Räumen: nach jedem Raum ein Upgrade, jeder fünfte Raum ein Boss.
+- Tagesraum: für alle derselbe Lauf, wechselt um Mitternacht.
+- Zu zweit an einem Gerät (Tastatur und/oder Gamepad).
 - **Handy:** links wischen zum Laufen, rechts *Drehen*, *Sprint*, *Fokus*.
 - **PC:** WASD/Pfeile, `E` oder Linksklick dreht, `Leertaste` oder Rechtsklick sprintet, `Q` hält den Fokus (Zeitlupe mit Vorschau), `Esc` Pause.
 
@@ -20,8 +23,8 @@
 3. `node tools/stamp.mjs` **vor jedem Commit**: trägt eine neue Prüfsumme in `sw.js` ein. Ohne sie bekommen installierte Apps das Update nicht.
 
 ## Dateien
-- `js/sim.js` Spiellogik ohne Grafik · `js/gen.js` Raumgenerator · `js/levels.js` die 12 Level, erzeugt von `tools/bake.mjs`
-- `js/render.js` 3D-Darstellung (Three.js in `vendor/`) · `js/input.js` Tastatur, Maus, Touch, Gamepad · `js/audio.js` Klänge und Musik · `js/main.js` Ablauf und Menüs · `js/app.js` + `sw.js` Installieren, Teilen, Updates
+- `js/sim.js` Spiellogik ohne Grafik · `js/gen.js` Raumgenerator · `js/levels.js` die 24 Level, erzeugt von `tools/bake.mjs`
+- `js/render.js` 3D-Darstellung (Three.js in `vendor/`) · `js/post.js` Leuchten und Farbstimmung · `js/worlds.js` Aussehen der vier Welten · `js/input.js` Tastatur, Maus, Touch, Gamepad · `js/audio.js` Klänge und Musik · `js/main.js` Ablauf und Menüs · `js/app.js` + `sw.js` Installieren, Teilen, Updates
 
 ## Weg zum Online-Mehrspieler
 `sim.js` kennt weder Browser noch Uhr noch Zufall von außen: `step(zustand, eingaben)` rechnet einen Schritt für beliebig viele Spieler, und der Zustand ist reines JSON (rund 4 KB). Es fehlen noch: ein kleiner Server (z. B. WebSocket), der `sim.js` ausführt, Eingaben einsammelt und etwa 20-mal pro Sekunde den Zustand verschickt, dazu Räume/Einladungslinks und eine Vorausberechnung der eigenen Figur gegen Verzögerung.
