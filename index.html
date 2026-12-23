@@ -51,11 +51,24 @@
       <button id="daily">Tagesraum</button>
       <button id="coop">Zu zweit</button>
     </nav>
-    <div class="small"><button id="help">Anleitung</button><button id="install">Installieren</button><button id="share">Teilen</button><button id="sound" aria-pressed="true">Ton an</button></div>
+    <div class="small"><button id="help">Anleitung</button><button id="install">Installieren</button><button id="share">Teilen</button><button id="toSkins">Figuren</button><button id="toSet">Einstellungen</button></div>
   </div>
 </section>
 
 <section id="levels" class="screen sheet"><div class="panel"><h2>Level</h2><div id="grid"></div><button class="back">Zurück</button></div></section>
+
+<section id="skins" class="screen"><div class="dock"><h2 id="sname"></h2><p id="sinfo"></p><div id="skinrow"></div><button class="back main">Fertig</button></div></section>
+
+<section id="settings" class="screen sheet"><div class="panel mid"><h2>Einstellungen</h2>
+  <div class="row"><span>Schwierigkeit</span><div class="seg" id="setDiff"></div></div>
+  <p class="note" id="diffNote"></p>
+  <label class="row"><span>Musik</span><input id="setMusic" type="range" min="0" max="1" step="0.05"></label>
+  <label class="row"><span>Geräusche</span><input id="setFx" type="range" min="0" max="1" step="0.05"></label>
+  <div class="row"><span>Grafik</span><div class="seg" id="setGfx"></div></div>
+  <label class="row"><span>Bild wackelt bei Treffern</span><input id="setShake" type="checkbox"></label>
+  <label class="row"><span>Tasten links, Stick rechts</span><input id="setLeft" type="checkbox"></label>
+  <button class="back main">Fertig</button>
+</div></section>
 
 <section id="howto" class="screen sheet"><div class="panel text">
   <h2>Anleitung</h2>
@@ -69,7 +82,9 @@
   <h3>Kristalle</h3>
   <p>Kugel braucht goldenes Licht, Raute blaues, Stern beides zugleich. Fällt Licht in ein Portal, kommt es aus dem gleichfarbigen anderen in derselben Richtung heraus.</p>
   <h3>Bosse</h3>
-  <p>Lade die Kristalle voll: Das Licht schlägt zurück und trifft den Boss. Danach verdreht er alle Spiegel. Verlass rote Kreise, bevor sie sich füllen.</p>
+  <p>Lade die Kristalle voll: Das Licht schlägt zurück und trifft den Boss. Danach verdreht er alle Spiegel. Verlass rote Flächen, bevor sie sich füllen, oder sprinte hindurch. Jeder Boss greift anders an.</p>
+  <h3>Welten</h3>
+  <p>Im Eispalast rutschst du. Im Glutwerk brechen Geysire aus, in der Sternwarte fegen Sternschnuppen über ganze Reihen. Beide treffen auch Gegner: Lock sie hinein.</p>
   <h3>Endlosmodus und Tagesraum</h3>
   <p>Nach jedem Raum wählst du ein Upgrade, jeder fünfte Raum ist ein Boss. Der Tagesraum ist für alle gleich und wechselt um Mitternacht.</p>
   <h3>Gegner</h3>

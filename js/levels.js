@@ -135,7 +135,7 @@ export const LEVELS = [
     "#..#.........#",
     "#./.../......#",
     "##############"],"turns":4},
-  {"name":"Kreuzfeuer","tip":"","foes":{"shooter":3,"rammer":3,"drone":2},"iv":2.4,"cap":7,"hold":9,"delay":2.5,"world":2,"map":[
+  {"name":"Kreuzfeuer","tip":"geysir","foes":{"shooter":3,"rammer":3,"drone":2},"iv":2.4,"cap":7,"hold":9,"delay":2.5,"world":2,"map":[
     "#g#####b######",
     "#............#",
     "#.........#..#",
@@ -176,7 +176,7 @@ export const LEVELS = [
     "#............#",
     "#./.\\.#/....\\#",
     "##############"],"turns":4},
-  {"name":"Sternbild","tip":"","foes":{"drone":4,"shooter":2,"saboteur":2},"iv":2.2,"cap":9,"hold":10,"delay":2.5,"world":3,"map":[
+  {"name":"Sternbild","tip":"stern","foes":{"drone":4,"shooter":2,"saboteur":2},"iv":2.2,"cap":9,"hold":10,"delay":2.5,"world":3,"map":[
     "#####g########",
     "#......\\../..#",
     "#............#",
@@ -198,17 +198,17 @@ export const LEVELS = [
     "g\\....\\..\\w/.#",
     "#......#.....#",
     "###########U##"],"turns":5},
-  {"name":"Finsternis","tip":"","foes":{"brute":2,"drone":4,"shooter":2},"iv":2.4,"cap":8,"hold":11,"delay":2.5,"world":3,"map":[
+  {"name":"Finsternis","tip":"stern","foes":{"brute":2,"drone":4,"shooter":1},"iv":3.2,"cap":6,"hold":10,"delay":2.5,"world":3,"map":[
     "##############",
+    "#\\...\\.......#",
+    "#........##..#",
+    "b../.........#",
     "#............#",
-    "#..........#.#",
-    "##...........#",
-    "#.....#......#",
-    "#\\../..P./..\\#",
+    "R/./.\\.P\\....g",
     "#............#",
-    "#/.......\\#g/L",
-    "#...F........b",
-    "###########^##"],"turns":5},
+    "#....F.#.....#",
+    "#......#..##.#",
+    "########^#####"],"turns":5},
   {"name":"Milchstraße","tip":"","foes":{"twin":3,"rammer":2,"shooter":2,"saboteur":1},"iv":2,"cap":10,"hold":11,"delay":2.5,"world":3,"map":[
     "#####D######g##",
     "#.............#",

@@ -34,6 +34,8 @@ export const PERKS = {
   orb:    { name: 'Leuchtkugel',    text: 'Eine Kugel kreist um dich und verbrennt Gegner.', max: 3 },
   chain:  { name: 'Funkenflug',     text: 'Verbrannte Gegner stecken ihre Nachbarn an.', max: 2 },
 };
+// Schwierigkeit: Tempo der Gegner, Abstand der Wellen, Zusatzleben, Punkte
+export const DIFF = [{ name: 'Gemütlich', v: .8, iv: 1.4, hp: 2, pts: .7 }, { name: 'Normal', v: 1, iv: 1, hp: 0, pts: 1 }, { name: 'Hart', v: 1.15, iv: .75, hp: 0, pts: 1.5 }];
 export function modsOf(k = {}) { const n = q => k[q] || 0; return { speed: CFG.speed * (1 + .12 * n('speed')), dashCd: CFG.dashCd * .67 ** n('dash'), novaCd: Math.max(1.2, CFG.novaCd - n('nova') * .8), novaR: CFG.novaR + n('nova') * .55, reach: CFG.reach + n('reach') * .9, drain: CFG.drain * .6 ** n('focus'), hold: .8 ** n('hold'), orb: n('orb'), chain: n('chain') }; }
 
 /* ---------- Karte ----------
@@ -110,10 +112,10 @@ export function solve(map) {
 /* ---------- Zustand ---------- */
 function rnd(s) { let t = s.rng = s.rng + 0x6D2B79F5 | 0; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }
 
-export function create(level, { players = 1, seed = 1, hp, score = 0, perks = {} } = {}) {
-  const map = parse(level.map), mod = modsOf(perks), maxHp = CFG.hp + (perks.heart || 0), s = {
-    map, world: level.world || 0, rng: seed | 0, t: 0, foes: level.foes || {}, iv: level.iv || 4, cap: level.cap || 6, hold: (level.hold || CFG.hold) * mod.hold, mod, drops: [], zones: [],
-    boss: level.boss ? { name: level.boss.name, hp: level.boss.hp, max: level.boss.hp, x: map.w / 2, cd: 4, n: 0, flash: 0, turns: level.turns || 2 } : null,
+export function create(level, { players = 1, seed = 1, hp, score = 0, perks = {}, diff = 1 } = {}) {
+  const map = parse(level.map), mod = modsOf(perks), df = DIFF[diff], maxHp = CFG.hp + df.hp + (perks.heart || 0), s = {
+    map, world: level.world || 0, rng: seed | 0, t: 0, foes: level.foes || {}, iv: (level.iv || 4) * df.iv, df, haz: 6, cap: level.cap || 6, hold: (level.hold || CFG.hold) * mod.hold, mod, drops: [], zones: [],
+    boss: level.boss ? { name: level.boss.name, hp: level.boss.hp, max: level.boss.hp, x: map.w / 2, cd: 4, n: 0, kind: level.boss.kind ?? level.world ?? 0, flash: 0, turns: level.turns || 2 } : null,
     players: [], enemies: [], shots: [], spawns: [], nextId: 1, wave: level.delay ?? 3.5,
     charge: 0, surged: false, energy: 1, focus: false, score, combo: 0, comboT: 0, hits: 0, turns: 0, kills: 0, status: 'play', events: [], light: null,
   };
@@ -174,7 +176,7 @@ export function flip(s, i, by) { const c = s.map.cells[i]; c.o = 1 - c.o; s.even
 
 function kill(s, e, how) {
   e.dead = true; s.kills++; s.combo++; s.comboT = 3.5;
-  const pts = FOES[e.t].pts * Math.min(8, 1 + (s.combo - 1 >> 1)); s.score += pts;
+  const pts = Math.round(FOES[e.t].pts * Math.min(8, 1 + (s.combo - 1 >> 1)) * s.df.pts); s.score += pts;
   s.energy = Math.min(1, s.energy + CFG.killEnergy);
   s.events.push({ k: 'kill', x: e.x, y: e.y, t: e.t, pts, how, combo: s.combo });
   if (e.t === 'twin') for (const k of [-1, 1]) s.born.push(foe(s, 'mite', e.x + k * .1, e.y, k * 5));
@@ -198,11 +200,19 @@ function bossStep(s, wd, live) {
   const b = s.boss, map = s.map, rage = b.max - b.hp; b.flash = Math.max(0, b.flash - wd); if (!live.length) return;
   const p = live[Math.floor(b.n / 2) % live.length]; b.x += Math.max(-1, Math.min(1, p.x - b.x)) * 1.6 * wd; b.x = Math.max(2, Math.min(map.w - 2, b.x));
   if ((b.cd -= wd) > 0) return;
-  const kind = b.n++ % 3; b.cd = Math.max(1.5, 3 - rage * .4);
-  if (kind === 0) { const n = 3 + rage, a0 = Math.atan2(p.y - 1.1, p.x - b.x); for (let i = 0; i < n; i++) { const a = a0 + (i - (n - 1) / 2) * .3; s.shots.push({ x: b.x, y: 1.15, vx: Math.cos(a) * 3.6, vy: Math.abs(Math.sin(a)) * 3.6 + .3, left: 5 }); } s.events.push({ k: 'shot', x: b.x, y: 1.1 }); }
-  else if (kind === 1) { for (let i = 0; i < 2 + rage; i++) { const x = i ? 1.5 + Math.floor(rnd(s) * (map.w - 2)) : p.x, y = i ? 1.5 + Math.floor(rnd(s) * (map.h - 2)) : p.y; s.zones.push({ x, y, r: 1.25, left: 1.25, max: 1.25 }); } s.events.push({ k: 'zone', x: p.x, y: p.y }); }
-  else { s.wave = Math.min(s.wave, .2); s.events.push({ k: 'roar', x: b.x, y: 0 }); }
+  // Jeder Boss hat eigene Angriffe; sie wechseln sich der Reihe nach ab
+  const seq = [['fan', 'pools', 'call'], ['columns', 'fan', 'call'], ['wave', 'pools', 'fan', 'call'], ['cross', 'fan', 'wave', 'pools', 'call']][b.kind], act = seq[b.n++ % seq.length]; b.cd = Math.max(1.6, 3.1 - rage * .35) / s.df.v;
+  if (act === 'fan') { const n = 3 + rage, a0 = Math.atan2(p.y - 1.1, p.x - b.x); for (let i = 0; i < n; i++) { const a = a0 + (i - (n - 1) / 2) * .3; s.shots.push({ x: b.x, y: 1.15, vx: Math.cos(a) * 3.6, vy: Math.abs(Math.sin(a)) * 3.6 + .3, left: 5 }); } s.events.push({ k: 'shot', x: b.x, y: 1.1 }); return; }
+  if (act === 'call') { s.wave = Math.min(s.wave, .2); s.events.push({ k: 'roar', x: b.x, y: 0 }); return; }
+  if (act === 'pools') for (let i = 0; i < 2 + rage; i++) zone(s, i ? 1.5 + Math.floor(rnd(s) * (map.w - 2)) : p.x, i ? 1.5 + Math.floor(rnd(s) * (map.h - 2)) : p.y, 1.25, 1.25);
+  if (act === 'columns') for (let i = 0; i < 2 + Math.min(2, rage); i++) zone(s, i ? 1.5 + Math.floor(rnd(s) * (map.w - 2)) : p.x, map.h / 2, .6, 1.3, 'y');       // Eiszapfen: ganze Spalten
+  if (act === 'cross') { zone(s, p.x, p.y, .6, 1.35, 'x'); zone(s, p.x, p.y, .6, 1.35, 'y'); }
+  if (act === 'wave') { b.cd += 1; const across = b.kind === 3 && rnd(s) < .5, n = (across ? map.w : map.h) - 2; for (let i = 0; i < n; i++) zone(s, across ? 1.5 + i : map.w / 2, across ? map.h / 2 : 1.5 + i, .5, .9, across ? 'y' : 'x', i * .3); }   // Feuerwalze: hindurchsprinten
+  s.events.push({ k: 'zone', x: p.x, y: p.y });
 }
+// line 'x' trifft eine ganze Reihe, 'y' eine ganze Spalte; wait: erscheint erst spaeter
+function zone(s, x, y, r, t, line = '', wait = 0) { s.zones.push({ x, y, r, left: t + wait, max: t, line }); }
+export function inZone(z, x, y, m = 0) { return (z.line === 'x' ? Math.abs(y - z.y) : z.line === 'y' ? Math.abs(x - z.x) : Math.hypot(x - z.x, y - z.y)) < z.r + m; }
 function hurt(s, p, from) {
   if (p.inv > 0 || p.down || s.status !== 'play') return false;
   if (p.shield > 0) { p.shield--; p.inv = 1.2; s.events.push({ k: 'shield', x: p.x, y: p.y }); return true; }
@@ -255,7 +265,7 @@ export function step(s, inputs, dt = STEP) {
       p.dash -= pd; p.vx = p.fx * CFG.dashV; p.vy = p.fy * CFG.dashV; p.inv = Math.max(p.inv, .12);
       if (p.novaCd <= 0 && inBeam(s, p.x, p.y, .3)) p.lit = true;
       if (p.dash <= 0) { p.vx = p.fx * s.mod.speed; p.vy = p.fy * s.mod.speed; }
-    } else { const k = 1 - Math.exp(-14 * pd); p.vx += (mx * s.mod.speed - p.vx) * k; p.vy += (my * s.mod.speed - p.vy) * k; }
+    } else { const k = 1 - Math.exp(-(s.world === 1 ? 5 : 14) * pd); p.vx += (mx * s.mod.speed - p.vx) * k; p.vy += (my * s.mod.speed - p.vy) * k; }
     move(map, p, CFG.playerR, p.vx * pd, p.vy * pd);
     if (p.lit && p.dash <= 0) nova(s, p);
     p.near = -1; let bd = s.mod.reach;
@@ -317,7 +327,7 @@ export function step(s, inputs, dt = STEP) {
       }
     }
     for (const o of s.enemies) if (o !== e) { const dx = e.x - o.x, dy = e.y - o.y, d = Math.hypot(dx, dy), m = F.r + FOES[o.t].r; if (d < m && d > 1e-4) { vx += dx / d * .9; vy += dy / d * .9; } }
-    if (e.m !== 'ram') move(map, e, F.r, vx * F.v * wd, vy * F.v * wd);
+    if (e.m !== 'ram') move(map, e, F.r, vx * F.v * s.df.v * wd, vy * F.v * s.df.v * wd);
     if (vx || vy) { e.dx = e.m === 'wind' ? e.dx : vx; e.dy = e.m === 'wind' ? e.dy : vy; }
     e.burn = inBeam(s, e.x, e.y, F.r + .08);
     if (!e.dead && e.burn && (e.hp -= wd) <= 0) kill(s, e, 'beam');
@@ -331,7 +341,13 @@ export function step(s, inputs, dt = STEP) {
   for (const d of s.drops) { d.left -= wd; for (const p of live) { const q = Math.hypot(p.x - d.x, p.y - d.y); if (q < 1.6) { d.x += (p.x - d.x) * 6 * wd; d.y += (p.y - d.y) * 6 * wd; } if (q < .5 && d.left > 0) { d.left = 0; if (d.t === 'heart') p.hp = Math.min(p.maxHp, p.hp + 1); else { s.energy = Math.min(1, s.energy + .25); s.score += 5; } s.events.push({ k: 'pick', t: d.t, x: p.x, y: p.y }); } } }
   s.drops = s.drops.filter(d => d.left > 0);
   if (s.boss) bossStep(s, wd, live);
-  for (const z of s.zones) if ((z.left -= wd) <= 0) { s.events.push({ k: 'boom', x: z.x, y: z.y, r: z.r }); for (const p of live) if (Math.hypot(p.x - z.x, p.y - z.y) < z.r + .1) hurt(s, p, { x: z.x, y: z.y + .01 }); }
+  else if (s.world > 1 && live.length && (s.haz -= wd) <= 0) {    // Glutwerk: Geysire, Sternwarte: Sternschnuppen ueber eine ganze Reihe
+    s.haz = (s.world === 2 ? 4.5 : 6) * s.df.iv * (.8 + rnd(s) * .4); const p = live[Math.floor(rnd(s) * live.length)];
+    if (s.world === 2) for (let i = 0; i < 2; i++) zone(s, i ? 1.5 + Math.floor(rnd(s) * (map.w - 2)) : p.x, i ? 1.5 + Math.floor(rnd(s) * (map.h - 2)) : p.y, 1.1, 1.5); else zone(s, p.x, p.y, .6, 1.4, rnd(s) < .5 ? 'x' : 'y');
+    s.events.push({ k: 'zone', x: p.x, y: p.y });
+  }
+  for (const z of s.zones) if ((z.left -= wd) <= 0) { s.events.push({ k: 'boom', x: z.x, y: z.y, r: z.r, line: z.line }); for (const p of live) if (inZone(z, p.x, p.y, .1)) hurt(s, p, { x: z.line === 'x' ? p.x : z.x, y: z.line === 'y' ? p.y : z.y + .01 });
+    for (const e of s.enemies) if (!e.dead && inZone(z, e.x, e.y, .2)) { e.hp -= .5; if (e.hp <= 0) kill(s, e, 'boom'); } }
   s.zones = s.zones.filter(z => z.left > 0);
   s.enemies = s.enemies.filter(e => !e.dead).concat(s.born); s.born = [];
 

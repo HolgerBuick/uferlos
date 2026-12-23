@@ -1,14 +1,15 @@
-import { create, step, solve, flip, turnable, trace, STEP, PERKS } from './sim.js';
+import { create, step, solve, flip, turnable, trace, STEP, PERKS, DIFF } from './sim.js';
 import { LEVELS } from './levels.js';
 import { endless, offer } from './gen.js';
 import { WORLDS } from './worlds.js';
+import { SKINS } from './skins.js';
 import { createView } from './render.js';
 import { createInput } from './input.js';
 import * as snd from './audio.js';
 import { setupApp, share, toast } from './app.js';
 
 const $ = id => document.getElementById(id), body = document.body;
-const KEY = 'lichtbruch', save = { done: {}, daily: {}, endless: 0, score: 0, sound: true };
+const KEY = 'lichtbruch', save = { done: {}, daily: {}, endless: 0, score: 0, sound: true, diff: 1, music: .7, fx: .8, gfx: 0, shake: true, lefty: false, skin: 'funke' };
 try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch {}
 // Spielstaende der ersten Fassung hingen an der Levelnummer, jetzt am Namen
 if (Array.isArray(save.stars)) { ['Erstes Licht', 'Aufgewacht', 'Umwege', 'Sabotage', 'Geteilt', 'Hörner', 'Zwei Sonnen', 'Unter Beschuss', 'Weißglut', 'Koloss', 'Spiegelkabinett', 'Lichtbruch'].forEach((n, i) => { if (save.stars[i]) save.done[n] = Math.max(save.done[n] || 0, save.stars[i]); }); delete save.stars; }
@@ -32,6 +33,8 @@ const TIPS = {
   shooter: () => 'Schützen halten Abstand. Bring den Strahl zu ihnen oder nimm Deckung.',
   weiss: () => 'Der Stern braucht goldenes und blaues Licht zugleich.',
   twin: () => 'Spalter zerfallen beim Verbrennen in zwei flinke Splitter. Bleib danach in Bewegung.',
+  geysir: () => 'Im Glutwerk brechen Geysire aus. Sie treffen auch Gegner: Lock sie in die roten Kreise.',
+  stern: () => 'Sternschnuppen fegen über ganze Reihen. Raus aus dem roten Streifen, oder hindurchsprinten.',
   portal: () => 'Licht, das in ein Portal fällt, kommt aus dem anderen heraus, in derselben Richtung.',
   boss: () => 'Lade die Kristalle voll, dann trifft das Licht den Boss. Danach verdreht er alle Spiegel. Raus aus den roten Kreisen!',
   brute: () => 'Kolosse schlucken das Licht. Solange einer im Strahl steht, wird es dahinter dunkel. Er verbrennt langsam.',
@@ -40,13 +43,13 @@ $('foelist').innerHTML = [['Drohne', 'jagt dich, verbrennt sofort'], ['Saboteur'
 
 /* ---------- Ablauf ---------- */
 let s, screen = 'title', run = null, acc = 0, freeze = 0, demoT = 0, endT = 0, hintUsed = false;
-function show(name) { screen = body.dataset.screen = name; input.active = name === 'play'; if (name !== 'play') $('veil').className = ''; app.safe(name === 'title' || name === 'levels' || name === 'howto'); }
+function show(name) { screen = body.dataset.screen = name; input.active = name === 'play'; if (name !== 'play') $('veil').className = ''; app.safe(['title', 'levels', 'howto', 'skins', 'settings'].includes(name)); }
 const app = setupApp();
 function demo() { const w = [0, 1, 2, 3].filter(k => k === 0 || starsOf(k * 6 - 1)).pop(); s = create({ map: LEVELS.find(l => l.name === 'Unter Beschuss').map, hold: 1e9, world: w }); snd.world(WORLDS[w].root); s.status = 'demo'; run = null; }
 function levelOf(r) { return r.mode === 'level' ? LEVELS[r.n] : endless(r.n, r.seed); }
 function start(r) {
   run = r; const l = r.level = levelOf(r); hintUsed = false;
-  s = create(l, { players: r.players, seed: r.mode === 'daily' ? r.seed * 101 + r.n : (Math.random() * 2 ** 31) | 0, hp: r.hp, score: r.score || 0, perks: r.perks });
+  s = create(l, { players: r.players, seed: r.mode === 'daily' ? r.seed * 101 + r.n : (Math.random() * 2 ** 31) | 0, hp: r.hp, score: r.score || 0, perks: r.perks, diff: r.mode === 'daily' ? 1 : save.diff });
   snd.world(WORLDS[s.world].root); $('bossbar').hidden = !s.boss; $('hud').classList.toggle('boss', !!s.boss);
   acc = endT = 0; freeze = 0; hudKey = ''; $('rname').textContent = r.mode === 'level' ? r.n + 1 + '. ' + l.name : l.boss ? 'Raum ' + (r.n + 1) + ': ' + l.name : l.name; $('rtip').textContent = l.boss ? TIPS.boss() : TIPS[l.tip] ? TIPS[l.tip]() : 'Schau dir den Raum in Ruhe an. Die Zeit läuft erst, wenn du startest.'; show('ready');
 }
@@ -58,7 +61,7 @@ function finish() {
   if (won && end) { choose({ ...r, n: r.n + 1, score: s.score + 100 * (r.n + 1), hp: Math.max(...s.players.map(p => p.hp)) + 1 }); return; }
   if (end) { if (r.mode === 'daily') { const d = save.daily, first = d.date !== r.date; if (first || s.score > d.score) save.daily = { date: r.date, score: s.score, room: r.n + 1 }; }
     const best = s.score > save.score; save.score = Math.max(save.score, s.score); save.endless = Math.max(save.endless, r.n + 1); text = r.mode === 'daily' ? `Tagesraum vom ${r.date}: Raum ${r.n + 1}, ${s.score} Punkte. Dein Bestwert heute: ${save.daily.score}. Du darfst es heute beliebig oft versuchen.` : `Raum ${r.n + 1}, ${s.score} Punkte. ${best ? 'Neuer Rekord!' : 'Rekord: ' + save.score + ' Punkte.'}`; }
-  else if (won) { stars = 1 + (time <= par(r.level)) + (s.hits <= 1 && !hintUsed); save.done[r.level.name] = Math.max(starsOf(r.n), stars); text = `Zeit ${time} s (Ziel ${par(r.level)} s), Treffer ${s.hits} (Ziel höchstens 1${hintUsed ? ', ohne Tipp' : ''}), ${s.kills} Abschüsse.`; }
+  else if (won) { stars = 1 + (time <= par(r.level)) + (s.hits <= 1 && !hintUsed); const before = total(); save.done[r.level.name] = Math.max(starsOf(r.n), stars); const got = SKINS.find(k => k.stars > before && k.stars <= total()); if (got) setTimeout(() => toast(`Neue Figur frei: ${got.name}! Du findest sie im Menü unter „Figuren“.`, 5000), 600); text = `Zeit ${time} s (Ziel ${par(r.level)} s), Treffer ${s.hits} (Ziel höchstens 1${hintUsed ? ', ohne Tipp' : ''}), ${s.kills} Abschüsse.`; }
   else text = 'Der Schwarm war schneller. Tipp: Bleib hinter dem Strahl und lock die Gegner hindurch.';
   store(); $('oname').textContent = won ? (r.n === LEVELS.length - 1 ? 'Alles leuchtet!' : r.level.boss ? 'Boss besiegt' : 'Geschafft') : end ? 'Licht aus' : 'Erloschen';
   $('stars').innerHTML = won ? [1, 2, 3].map(i => `<i class="star big ${i <= stars ? 'on' : ''}"></i>`).join('') : ''; $('ostat').textContent = text;
@@ -109,12 +112,12 @@ function frame(now) {
   if (screen === 'play') {
     if (freeze > 0) freeze -= dt; else acc += dt;
     while (acc >= STEP) { acc -= STEP; if (s.status !== 'play') { acc = 0; break; } step(s, input.read(s.players.length)); events(); }
-    if (s.status !== 'play' && (endT += dt) > 1.5) finish(); hud();
+    if (s.status !== 'play' && (endT += dt) > (s.status === 'won' && run.mode === 'level' ? 2.6 : 1.5)) finish(); hud();
     let danger = .15 + s.enemies.length * .09 + (s.charge > 0 ? .45 : 0) + (s.boss ? .35 : 0); snd.musicTick(s.status === 'play' ? Math.min(1, danger) : 0, s.focus);
     // Zu langsam? Dann Aufloesung schrittweise senken
-    slow = dt > .024 ? slow + 1 : Math.max(0, slow - .5); if (slow > 50 && (quality > .5 || view.hasBloom)) { slow = 0; if (quality > .7) quality -= .15; else if (view.hasBloom) view.bloom(false); else quality -= .1; view.resize(quality); }
-  } else { snd.musicTick(0, screen === 'paused'); if (!run && (demoT += dt) > 1.6) { demoT = 0; const c = s.map.cells.map((q, i) => turnable(q) ? i : -1).filter(i => i >= 0), i = c[Math.random() * c.length | 0]; s.events = []; flip(s, i, 0); s.light = trace(s.map); for (const e of s.events) view.event(e); } if (screen === 'ready') hud(); }
-  if (!document.hidden) view.draw(s, screen === 'paused' ? 0 : dt, run ? screen === 'ready' ? 'overview' : 'play' : 'title');
+    slow = dt > .024 ? slow + 1 : Math.max(0, slow - .5); if (save.gfx === 0 && slow > 50 && (quality > .5 || view.hasBloom)) { slow = 0; if (quality > .7) quality -= .15; else if (view.hasBloom) view.bloom(false); else quality -= .1; view.resize(quality); }
+  } else { snd.musicTick(0, screen === 'paused'); if (!run && screen !== 'skins' && (demoT += dt) > 1.6) { demoT = 0; const c = s.map.cells.map((q, i) => turnable(q) ? i : -1).filter(i => i >= 0), i = c[Math.random() * c.length | 0]; s.events = []; flip(s, i, 0); s.light = trace(s.map); for (const e of s.events) view.event(e); } if (screen === 'ready') hud(); }
+  if (!document.hidden) view.draw(s, screen === 'paused' ? 0 : dt, run ? screen === 'ready' ? 'overview' : 'play' : screen === 'skins' ? 'skin' : 'title');
 }
 
 /* ---------- Knoepfe ---------- */
@@ -123,15 +126,32 @@ on('play', () => { const n = LEVELS.findIndex((_, i) => !starsOf(i)); fresh('lev
 on('toLevels', () => { $('grid').innerHTML = LEVELS.map((l, i) => `${i % 6 ? '' : `<h3>${WORLDS[l.world].name}</h3>`}<button data-n="${i}" class="${l.boss ? 'boss' : ''}" ${i && !starsOf(i - 1) && !starsOf(i) ? 'disabled' : ''}>${i + 1}. ${l.name}<i>${[1, 2, 3].map(k => `<i class="star ${k <= starsOf(i) ? 'on' : ''}"></i>`).join('')}</i></button>`).join(''); show('levels'); });
 $('grid').addEventListener('click', e => { const b = e.target.closest('button'); if (b) fresh('level', +b.dataset.n); });
 on('endless', () => fresh('endless', 0)); on('daily', daily); on('coop', () => { fresh('endless', 0, 2); $('rtip').textContent = 'Spieler 1: WASD, E, Leertaste, Q. Spieler 2: Pfeile, Enter, rechte Umschalttaste, Minus oder Gamepad. Wer fällt, steht wieder auf, wenn der andere daneben bleibt.'; });
-on('help', () => show('howto')); document.querySelectorAll('.back').forEach(b => b.onclick = () => show('title'));
+on('help', () => show('howto')); document.querySelectorAll('.back').forEach(b => b.onclick = () => { if (screen === 'skins') demo(); show('title'); });
 on('go', go); on('pause', pause); on('resume', () => show('play')); on('retry', () => start(run.mode === 'level' ? run : { ...run, n: 0, score: 0, hp: undefined, perks: undefined })); on('quit', menu); on('quit2', menu);
 on('again', () => run.mode === 'daily' ? daily() : run.mode === 'endless' ? fresh('endless', 0, run.players) : start(run)); on('next', () => run.n + 1 < LEVELS.length ? start({ ...run, n: run.n + 1 }) : fresh('endless', 0));
 on('hint', () => { const r = solve(s.map); if (r && r.turns.length) { hintUsed = true; view.hint(r.turns[0]); show('play'); } else { show('play'); toast('Die Spiegel stehen richtig. Halte das Licht!'); } });
 on('share', () => share('Lichtbruch: Dreh Spiegel, lenk das Licht, überleb den Schwarm.'));
-const sound = () => { for (const i of ['sound', 'sound2']) { $(i).textContent = save.sound ? 'Ton an' : 'Ton aus'; $(i).setAttribute('aria-pressed', save.sound); } snd.mute(!save.sound); };
-for (const i of ['sound', 'sound2']) on(i, () => { save.sound = !save.sound; store(); sound(); }); sound();
+const sound = () => { $('sound2').textContent = save.sound ? 'Ton an' : 'Ton aus'; $('sound2').setAttribute('aria-pressed', save.sound); snd.mute(!save.sound); };
+on('sound2', () => { save.sound = !save.sound; store(); sound(); }); sound();
+
+/* ---------- Figuren und Einstellungen ---------- */
+const total = () => LEVELS.reduce((a, _, i) => a + starsOf(i), 0), skinIndex = () => Math.max(0, SKINS.findIndex(k => k.id === save.skin)), css = c => '#' + c.toString(16).padStart(6, '0');
+function skins() {
+  const have = total(), cur = SKINS[skinIndex()]; view.skin = skinIndex(); $('sname').textContent = cur.name; const nxt = SKINS.find(k => k.stars > have); $('sinfo').textContent = `Du hast ${have} von ${LEVELS.length * 3} Sternen.` + (nxt ? ` ${nxt.name} gibt es ab ${nxt.stars}.` : ' Alle Figuren sind frei.');
+  $('skinrow').innerHTML = SKINS.map((k, i) => `<button data-i="${i}" class="${k === cur ? 'on' : ''} ${k.stars > have ? 'locked' : ''}" aria-label="${k.name}${k.stars > have ? ', ab ' + k.stars + ' Sternen' : ''}" style="--b:${css(k.body)};--s:${css(k.scarf)}"><i></i></button>`).join('');
+}
+$('skinrow').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const k = SKINS[b.dataset.i]; if (k.stars > total()) return toast(`${k.name} gibt es ab ${k.stars} Sternen.`); save.skin = k.id; store(); skins(); });
+on('toSkins', () => { const w = s.world; s = create({ map: LEVELS[0].map, hold: 1e9, world: w }); s.status = 'demo'; skins(); show('skins'); }); view.skin = skinIndex();
+const seg = (id, names, key, f) => { const el = $(id), draw = () => { el.innerHTML = names.map((n, i) => `<button aria-pressed="${save[key] === i}" data-i="${i}">${n}</button>`).join(''); f?.(); }; el.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { save[key] = +b.dataset.i; store(); draw(); } }); draw(); };
+const gfx = () => { quality = save.gfx === 2 ? .7 : 1; slow = 0; view.bloom(save.gfx !== 2); view.shadows(save.gfx !== 2); view.resize(quality); };
+seg('setDiff', DIFF.map(d => d.name), 'diff', () => { $('diffNote').textContent = ['Langsamere Gegner, zwei Leben mehr, weniger Punkte.', 'So ist das Spiel gedacht.', 'Schnellere und mehr Gegner, dafür eineinhalbfache Punkte.'][save.diff] + ' Der Tagesraum läuft immer auf Normal.'; });
+seg('setGfx', ['Automatisch', 'Schön', 'Sparsam'], 'gfx', gfx);
+for (const [id, key] of [['setMusic', 'music'], ['setFx', 'fx']]) { $(id).value = save[key]; $(id).addEventListener('input', e => { save[key] = +e.target.value; store(); snd.volumes(save.music, save.fx); if (key === 'fx') snd.sfx({ k: 'turn' }); }); }
+snd.volumes(save.music, save.fx);
+for (const [id, key] of [['setShake', 'shake'], ['setLeft', 'lefty']]) { const use = () => { view.shake = save.shake; body.classList.toggle('lefty', save.lefty); }; $(id).checked = save[key]; $(id).addEventListener('change', e => { save[key] = e.target.checked; store(); use(); }); use(); }
+on('toSet', () => show('settings'));
 const fit = () => { $('coop').hidden = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches; view.resize(quality); }; addEventListener('resize', fit); new ResizeObserver(fit).observe($('view'));
-addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'Escape') screen === 'play' ? pause() : screen === 'paused' ? show('play') : (screen === 'levels' || screen === 'howto') && show('title'); else if (screen === 'ready' && /^(Space|Enter|Key[WASD]|Arrow)/.test(e.code)) { e.preventDefault(); go(); } });
+addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'Escape') screen === 'play' ? pause() : screen === 'paused' ? show('play') : ['levels', 'howto', 'skins', 'settings'].includes(screen) && document.querySelector('#' + screen + ' .back').click(); else if (screen === 'ready' && /^(Space|Enter|Key[WASD]|Arrow)/.test(e.code)) { e.preventDefault(); go(); } });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); snd.sleep(document.hidden); }); addEventListener('blur', pause);
 for (const k of ['gesturestart', 'dblclick']) document.addEventListener(k, e => e.preventDefault());
 

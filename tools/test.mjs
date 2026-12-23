@@ -23,21 +23,21 @@ export function bot(s, n = 0, skill = 1) {
     for (let d = 0; d < 4; d++) { const v = dist.get((cy + DY[d]) * m.w + cx + DX[d]); if (v < b) { b = v; tx = cx + DX[d] + .5; ty = cy + DY[d] + .5; } }
     const l = Math.hypot(tx - p.x, ty - p.y) || 1; a.mx = (tx - p.x) / l; a.my = (ty - p.y) / l;
   }
-  let close = 9; for (const e of [...s.enemies, ...s.shots, ...s.zones.map(z => ({ x: z.x + .01, y: z.y + .01 }))]) { const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy); close = Math.min(close, d); if (d < 2.4) { const k = (2.4 - d) * 1.3 * skill; a.mx += dx / d * k; a.my += dy / d * k; } }
+  let close = 9; for (const e of [...s.enemies, ...s.shots, ...s.zones.filter(z => z.left < z.max).map(z => ({ x: z.line === 'x' ? p.x : z.x + .01, y: z.line === 'y' ? p.y : z.y + .01 }))]) { const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy); close = Math.min(close, d); if (d < 2.4) { const k = (2.4 - d) * 1.3 * skill; a.mx += dx / d * k; a.my += dy / d * k; } }
   if (close < 1 && p.dashCd <= 0) a.dash = true;
   return a;
 }
-function play(l, seed, players = 1, limit = 240) {
-  const s = create(l, { seed, players }); let n = 0;
+function play(l, seed, players = 1, diff = 1, limit = 240) {
+  const s = create(l, { seed, players, diff }); let n = 0;
   while (s.status === 'play' && n++ < limit * 60) { step(s, s.players.map((_, i) => bot(s, i)));
     for (const o of [...s.players, ...s.enemies]) { assert(Number.isFinite(o.x + o.y)); assert(!solid(s.map, o.x, o.y), l.name + ': jemand steckt in der Wand'); } }
   return s;
 }
 for (const l of LEVELS) {
-  const { count } = check(l), r = Array.from({ length: 12 }, (_, k) => play(l, k + 1)), won = r.filter(s => s.status === 'won');
+  const { count } = check(l), r = Array.from({ length: 12 }, (_, k) => play(l, k + 1)), won = r.filter(s => s.status === 'won'), side = [0, 2].map(d => Array.from({ length: 6 }, (_, k) => play(l, k + 1, 1, d)).filter(s => s.status === 'won').length);
   assert(won.length, l.name + ': Bot schafft es nie');
   const avg = f => (r.reduce((a, s) => a + f(s), 0) / r.length).toFixed(1);
-  console.log(l.name.padEnd(16), 'Drehungen', l.turns, 'Loesungen', String(count).padStart(3), ' Bot gewinnt', won.length + '/12', 'Zeit', avg(s => s.t), 'Treffer', avg(s => s.hits), 'Abschuesse', avg(s => s.kills));
+  console.log(l.name.padEnd(16), 'Drehungen', l.turns, 'Loesungen', String(count).padStart(3), ' Bot gewinnt', won.length + '/12', 'leicht', side[0] + '/6 hart', side[1] + '/6', 'Zeit', avg(s => s.t), 'Treffer', avg(s => s.hits), 'Abschuesse', avg(s => s.kills));
 }
 for (let g = 1; g <= 6; g++) for (let n = 0; n < 20; n++) check(endless(n, g));
 { // Endloslaeufe mit zufaelligen Upgrades
