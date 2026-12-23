@@ -9,10 +9,11 @@ import * as snd from './audio.js';
 import { setupApp, share, toast } from './app.js';
 
 const $ = id => document.getElementById(id), body = document.body;
-const KEY = 'lichtbruch', save = { done: {}, daily: {}, endless: 0, score: 0, sound: true, diff: 1, music: .7, fx: .8, gfx: 0, shake: true, lefty: false, skin: 'funke' };
+const KEY = 'lichtbruch', save = { done: {}, daily: {}, endless: 0, score: 0, sound: true, diff: 1, klang: .45, fx: .8, gfx: 0, shake: true, lefty: false, skin: 'funke' };
 try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch {}
 // Spielstaende der ersten Fassung hingen an der Levelnummer, jetzt am Namen
 if (Array.isArray(save.stars)) { ['Erstes Licht', 'Aufgewacht', 'Umwege', 'Sabotage', 'Geteilt', 'Hörner', 'Zwei Sonnen', 'Unter Beschuss', 'Weißglut', 'Koloss', 'Spiegelkabinett', 'Lichtbruch'].forEach((n, i) => { if (save.stars[i]) save.done[n] = Math.max(save.done[n] || 0, save.stars[i]); }); delete save.stars; }
+if (save.music === 0) save.klang = 0; delete save.music;                 // neue Musik, neue Grundlautstaerke; wer sie aus hatte, behaelt Ruhe
 const starsOf = i => save.done[LEVELS[i]?.name] || 0;
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch {} };
 
@@ -24,7 +25,7 @@ const input = createInput($('view'), $('pad'));
 
 const TIPS = {
   spiegel: () => touch ? 'Lauf zum Spiegel und tipp auf „Drehen“, bis das Licht den Kristall trifft. Dann kurz halten.' : 'Lauf mit WASD zum Spiegel und dreh ihn mit E, bis das Licht den Kristall trifft. Dann kurz halten.',
-  strahl: () => 'Drohnen jagen dich. Der Strahl verbrennt sie, dich nicht: Lock sie hinein. Mit ' + (touch ? '„Sprint“' : 'der Leertaste') + ' weichst du aus.',
+  strahl: () => 'Drohnen scheuen das Licht. Dreh einen beleuchteten Spiegel: Der Strahl schwingt herum und trifft alles daneben. Oder stoß sie mit ' + (touch ? '„Sprint“' : 'der Leertaste') + ' ins Licht.',
   fokus: () => (touch ? '„Fokus“' : 'Q') + ' halten verlangsamt die Zeit und zeigt, wohin das Licht nach der Drehung ginge.',
   saboteur: () => 'Die grünen Saboteure verdrehen deine Spiegel. Ein Sprint durch sie hindurch genügt.',
   teiler: () => 'Der Glasspiegel teilt das Licht: Ein Teil geht geradeaus, einer wird umgelenkt.',
@@ -48,7 +49,7 @@ const app = setupApp();
 function demo() { const w = [0, 1, 2, 3].filter(k => k === 0 || starsOf(k * 6 - 1)).pop(); s = create({ map: LEVELS.find(l => l.name === 'Unter Beschuss').map, hold: 1e9, world: w }); snd.world(WORLDS[w].root); s.status = 'demo'; run = null; }
 function levelOf(r) { return r.mode === 'level' ? LEVELS[r.n] : endless(r.n, r.seed); }
 function start(r) {
-  run = r; const l = r.level = levelOf(r); hintUsed = false;
+  run = r; const l = r.level = levelOf(r); hintUsed = warned = false;
   s = create(l, { players: r.players, seed: r.mode === 'daily' ? r.seed * 101 + r.n : (Math.random() * 2 ** 31) | 0, hp: r.hp, score: r.score || 0, perks: r.perks, diff: r.mode === 'daily' ? 1 : save.diff });
   snd.world(WORLDS[s.world].root); $('bossbar').hidden = !s.boss; $('hud').classList.toggle('boss', !!s.boss);
   acc = endT = 0; freeze = 0; hudKey = ''; $('rname').textContent = r.mode === 'level' ? r.n + 1 + '. ' + l.name : l.boss ? 'Raum ' + (r.n + 1) + ': ' + l.name : l.name; $('rtip').textContent = l.boss ? TIPS.boss() : TIPS[l.tip] ? TIPS[l.tip]() : 'Schau dir den Raum in Ruhe an. Die Zeit läuft erst, wenn du startest.'; show('ready');
@@ -62,7 +63,7 @@ function finish() {
   if (end) { if (r.mode === 'daily') { const d = save.daily, first = d.date !== r.date; if (first || s.score > d.score) save.daily = { date: r.date, score: s.score, room: r.n + 1 }; }
     const best = s.score > save.score; save.score = Math.max(save.score, s.score); save.endless = Math.max(save.endless, r.n + 1); text = r.mode === 'daily' ? `Tagesraum vom ${r.date}: Raum ${r.n + 1}, ${s.score} Punkte. Dein Bestwert heute: ${save.daily.score}. Du darfst es heute beliebig oft versuchen.` : `Raum ${r.n + 1}, ${s.score} Punkte. ${best ? 'Neuer Rekord!' : 'Rekord: ' + save.score + ' Punkte.'}`; }
   else if (won) { stars = 1 + (time <= par(r.level)) + (s.hits <= 1 && !hintUsed); const before = total(); save.done[r.level.name] = Math.max(starsOf(r.n), stars); const got = SKINS.find(k => k.stars > before && k.stars <= total()); if (got) setTimeout(() => toast(`Neue Figur frei: ${got.name}! Du findest sie im Menü unter „Figuren“.`, 5000), 600); text = `Zeit ${time} s (Ziel ${par(r.level)} s), Treffer ${s.hits} (Ziel höchstens 1${hintUsed ? ', ohne Tipp' : ''}), ${s.kills} Abschüsse.`; }
-  else text = 'Der Schwarm war schneller. Tipp: Bleib hinter dem Strahl und lock die Gegner hindurch.';
+  else text = ['Dreh einen beleuchteten Spiegel, wenn Gegner daneben sind: Der Strahl trifft sie im Schwung.', 'Stoß Gegner mit dem Sprint ins Licht. Das gibt volle Punkte.', 'Bleib in Bewegung. Wer steht, wird beschossen.', 'Sprinte durch einen Strahl, wenn deine Laterne leuchtet: Das löst eine Lichtwelle aus.'][Math.random() * 4 | 0];
   store(); $('oname').textContent = won ? (r.n === LEVELS.length - 1 ? 'Alles leuchtet!' : r.level.boss ? 'Boss besiegt' : 'Geschafft') : end ? 'Licht aus' : 'Erloschen';
   $('stars').innerHTML = won ? [1, 2, 3].map(i => `<i class="star big ${i <= stars ? 'on' : ''}"></i>`).join('') : ''; $('ostat').textContent = text;
   const more = won && r.n + 1 < LEVELS.length; $('next').hidden = !won; $('next').textContent = more ? 'Nächstes Level' : 'Endlosmodus'; $('again').classList.toggle('main', !won); $('share2').hidden = !app.canShare || !(won || end);
@@ -81,7 +82,7 @@ function choose(r) {
 const menu = () => { demo(); show('title'); };
 
 /* ---------- Anzeige ---------- */
-let hudKey = '', callT = 0;
+let hudKey = '', warned = false;
 const call = t => { const c = $('call'); c.textContent = t; c.classList.remove('show'); void c.offsetWidth; c.classList.add('show'); };
 function pop(x, y, t) { const [a, b] = view.screen(x, y), e = document.createElement('span'); e.textContent = t; e.style.left = a + 'px'; e.style.top = b + 'px'; $('pops').append(e); setTimeout(() => e.remove(), 800); }
 function hud() {
@@ -100,6 +101,7 @@ function events() {
     if (e.k === 'hurt') { freeze = .1; buzz(60); const v = $('veil'); v.className = 'hit'; setTimeout(() => v.classList.remove('hit'), 140); }
     if (e.k === 'turn' && e.by >= 0) buzz(12); if (e.k === 'nova') { freeze = .05; buzz(30); }
     if (e.k === 'lance') { freeze = .16; call(e.left === 1 ? 'Noch ein Treffer' : 'Treffer'); buzz([30, 30, 90]); } if (e.k === 'boom') buzz(25);
+    if (e.k === 'hunt') { buzz(20); if (!warned) { warned = true; call('Nicht stehen bleiben'); } } if (e.k === 'sweep') buzz(18);
     if (e.k === 'charge') call('Halte das Licht'); if (e.k === 'won') { freeze = .12; call(s.boss ? 'Boss besiegt' : 'Geschafft'); buzz([40, 40, 120]); }
   }
 }
@@ -146,8 +148,8 @@ const seg = (id, names, key, f) => { const el = $(id), draw = () => { el.innerHT
 const gfx = () => { quality = save.gfx === 2 ? .7 : 1; slow = 0; view.bloom(save.gfx !== 2); view.shadows(save.gfx !== 2); view.resize(quality); };
 seg('setDiff', DIFF.map(d => d.name), 'diff', () => { $('diffNote').textContent = ['Langsamere Gegner, zwei Leben mehr, weniger Punkte.', 'So ist das Spiel gedacht.', 'Schnellere und mehr Gegner, dafür eineinhalbfache Punkte.'][save.diff] + ' Der Tagesraum läuft immer auf Normal.'; });
 seg('setGfx', ['Automatisch', 'Schön', 'Sparsam'], 'gfx', gfx);
-for (const [id, key] of [['setMusic', 'music'], ['setFx', 'fx']]) { $(id).value = save[key]; $(id).addEventListener('input', e => { save[key] = +e.target.value; store(); snd.volumes(save.music, save.fx); if (key === 'fx') snd.sfx({ k: 'turn' }); }); }
-snd.volumes(save.music, save.fx);
+for (const [id, key] of [['setMusic', 'klang'], ['setFx', 'fx']]) { $(id).value = save[key]; $(id).addEventListener('input', e => { save[key] = +e.target.value; store(); snd.volumes(save.klang, save.fx); if (key === 'fx') snd.sfx({ k: 'turn' }); }); }
+snd.volumes(save.klang, save.fx);
 for (const [id, key] of [['setShake', 'shake'], ['setLeft', 'lefty']]) { const use = () => { view.shake = save.shake; body.classList.toggle('lefty', save.lefty); }; $(id).checked = save[key]; $(id).addEventListener('change', e => { save[key] = e.target.checked; store(); use(); }); use(); }
 on('toSet', () => show('settings'));
 const fit = () => { $('coop').hidden = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches; view.resize(quality); }; addEventListener('resize', fit); new ResizeObserver(fit).observe($('view'));

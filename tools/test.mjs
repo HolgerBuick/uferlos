@@ -39,6 +39,11 @@ for (const l of LEVELS) {
   const avg = f => (r.reduce((a, s) => a + f(s), 0) / r.length).toFixed(1);
   console.log(l.name.padEnd(16), 'Drehungen', l.turns, 'Loesungen', String(count).padStart(3), ' Bot gewinnt', won.length + '/12', 'leicht', side[0] + '/6 hart', side[1] + '/6', 'Zeit', avg(s => s.t), 'Treffer', avg(s => s.hits), 'Abschuesse', avg(s => s.kills));
 }
+{ // Faulpelz: steht nur an einer Stelle. Das darf in keinem Level mit Gegnern gutgehen
+  let safeSpots = 0, n = 0, sum = 0; const bad = [];
+  for (const l of LEVELS) { if (!Object.keys(l.foes).length) continue; const m = parse(l.map), f = m.cells.map((c, i) => c.t === '.' ? i : -1).filter(i => i >= 0), pick = [f[0], f.at(-1), f.find(i => i % m.w === m.w - 2), f.findLast(i => i % m.w === 1), f[f.length >> 1], f[f.length >> 2]];
+    for (const [k, i] of pick.entries()) { const s = create(l, { seed: 70 + k }); Object.assign(s.players[0], { x: i % m.w + .5, y: (i / m.w | 0) + .5 }); let q = 0; while (s.status === 'play' && q++ < 90 * 60) step(s, [{}]); n++; sum += s.t; if (s.status !== 'lost') { safeSpots++; bad.push(l.name); } } }
+  console.log(`Faulpelz: ${n - safeSpots} von ${n} Verstecken enden mit Niederlage, im Mittel nach ${(sum / n).toFixed(0)} s`, bad.join(', ')); assert.equal(safeSpots, 0); }
 for (let g = 1; g <= 6; g++) for (let n = 0; n < 20; n++) check(endless(n, g));
 { // Endloslaeufe mit zufaelligen Upgrades
   const far = []; for (let r = 1; r <= 6; r++) { let perks = {}, hp, n = 0; for (; n < 25; n++) { const s = create(endless(n, r), { seed: r * 50 + n, perks, hp }); let k = 0; while (s.status === 'play' && k++ < 180 * 60) step(s, [bot(s)]); if (s.status !== 'won') break; const o = offer(n, r, perks, PERKS); if (!o.length) break; perks = { ...perks, [o[r % 3]]: (perks[o[r % 3]] || 0) + 1 }; hp = s.players[0].hp + 1; } far.push(n); } console.log('Endloslauf: Bot kommt bis Raum', far.join(', ')); }

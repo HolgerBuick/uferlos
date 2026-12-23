@@ -20,7 +20,7 @@
 
 ## Etwas ändern
 1. Dateien bearbeiten (kein Build-Schritt nötig). Lokal starten: `python3 -m http.server`, dann http://localhost:8000
-2. `node tools/test.mjs` prüft alle Karten, spielt sie mit einem Bot durch und testet den Rechenkern.
+2. `node tools/test.mjs` prüft alle Karten, spielt sie mit einem Bot durch, testet den Rechenkern und stellt sicher, dass ein „Faulpelz“, der nur in einer Ecke steht, überall verliert.
 3. `node tools/stamp.mjs` **vor jedem Commit**: trägt eine neue Prüfsumme in `sw.js` ein. Ohne sie bekommen installierte Apps das Update nicht.
 
 ## Dateien

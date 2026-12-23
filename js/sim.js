@@ -10,7 +10,7 @@ export const CFG = {
   playerR: .3, speed: 4.3, hp: 5, reach: 1.5, turnCd: .16,
   dashV: 15, dashT: .16, dashCd: .7, novaCd: 3.5, novaR: 2.1,
   slowWorld: .2, slowPlayer: .55, drain: .2, regen: .035, killEnergy: .07,
-  hold: 4, reviveT: 2,
+  hold: 4, reviveT: 2, sweepR: 2.3, sweepCd: 2.5, idle: 5.5,
 };
 export const FOES = {
   drone:    { r: .28, hp: .1,  v: 2.2,  pts: 10 },
@@ -114,13 +114,13 @@ function rnd(s) { let t = s.rng = s.rng + 0x6D2B79F5 | 0; t = Math.imul(t ^ t >>
 
 export function create(level, { players = 1, seed = 1, hp, score = 0, perks = {}, diff = 1 } = {}) {
   const map = parse(level.map), mod = modsOf(perks), df = DIFF[diff], maxHp = CFG.hp + df.hp + (perks.heart || 0), s = {
-    map, world: level.world || 0, rng: seed | 0, t: 0, foes: level.foes || {}, iv: (level.iv || 4) * df.iv, df, haz: 6, cap: level.cap || 6, hold: (level.hold || CFG.hold) * mod.hold, mod, drops: [], zones: [],
+    map, world: level.world || 0, rng: seed | 0, t: 0, foes: level.foes || {}, iv: (level.iv || 4) * df.iv, df, haz: 6, sweepT: -9, cap: level.cap || 6, hold: (level.hold || CFG.hold) * mod.hold, mod, drops: [], zones: [],
     boss: level.boss ? { name: level.boss.name, hp: level.boss.hp, max: level.boss.hp, x: map.w / 2, cd: 4, n: 0, kind: level.boss.kind ?? level.world ?? 0, flash: 0, turns: level.turns || 2 } : null,
     players: [], enemies: [], shots: [], spawns: [], nextId: 1, wave: level.delay ?? 3.5,
     charge: 0, surged: false, energy: 1, focus: false, score, combo: 0, comboT: 0, hits: 0, turns: 0, kills: 0, status: 'play', events: [], light: null,
   };
   for (let i = 0; i < players; i++) s.players.push({
-    x: map.start[0], y: map.start[1], vx: 0, vy: 0, fx: 0, fy: 1, hp: Math.min(maxHp, hp ?? maxHp), maxHp, shield: perks.shield || 0, orbA: 0, orbCd: [0, 0, 0], inv: 1, dash: 0, dashCd: 0, novaCd: 0, lit: false, turnCd: 0, near: -1, down: false, revive: 0,
+    x: map.start[0], y: map.start[1], vx: 0, vy: 0, fx: 0, fy: 1, hp: Math.min(maxHp, hp ?? maxHp), maxHp, shield: perks.shield || 0, orbA: 0, orbCd: [0, 0, 0], idle: 0, ax: 0, ay: 0, inv: 1, dash: 0, dashCd: 0, novaCd: 0, lit: false, turnCd: 0, near: -1, down: false, revive: 0,
   });
   if (players > 1) { const p = s.players[1]; for (const d of [0, 1, 2, 3]) if (!solid(map, p.x + DX[d], p.y + DY[d])) { p.x += DX[d]; p.y += DY[d]; break; } }
   s.light = trace(map);
@@ -148,11 +148,11 @@ function move(map, o, r, dx, dy) {                               // in kleinen S
   for (let i = 0; i < n; i++) { o.x += dx / n; o.y += dy / n; hit = collide(map, o, r) || hit; }
   return hit;
 }
-function flow(map, targets) {                                    // Abstand jeder Bodenzelle zum naechsten Ziel
+function flow(map, targets, bad = null) {                                    // Abstand jeder Bodenzelle zum naechsten Ziel
   const dist = new Int16Array(map.w * map.h).fill(9999), q = [];
   for (const i of targets) { dist[i] = 0; q.push(i); }
   for (let k = 0; k < q.length; k++) { const i = q[k], x = i % map.w, y = i / map.w | 0;
-    for (let d = 0; d < 4; d++) { const a = x + DX[d], b = y + DY[d], j = b * map.w + a; if (!solid(map, a, b) && dist[j] > dist[i] + 1) { dist[j] = dist[i] + 1; q.push(j); } } }
+    for (let d = 0; d < 4; d++) { const a = x + DX[d], b = y + DY[d], j = b * map.w + a; if (!solid(map, a, b) && !(bad && bad[j]) && dist[j] > dist[i] + 1) { dist[j] = dist[i] + 1; q.push(j); } } }
   return dist;
 }
 function steer(map, dist, e) {                                   // Richtung zur Nachbarzelle, die dem Ziel am naechsten ist
@@ -172,19 +172,30 @@ export function segDist(px, py, g) {
 }
 const inBeam = (s, x, y, r) => s.light.segs.some(g => segDist(x, y, g) < r);
 
+// Zellen, durch die gerade Licht laeuft
+function litCells(s) { const m = s.map, c = new Uint8Array(m.w * m.h); for (const g of s.light.segs) { const n = Math.ceil(Math.hypot(g[2] - g[0], g[3] - g[1]) * 2); for (let i = 0; i <= n; i++) { const x = Math.floor(g[0] + (g[2] - g[0]) * i / n), y = Math.floor(g[1] + (g[3] - g[1]) * i / n); if (x >= 0 && y >= 0 && x < m.w && y < m.h) c[y * m.w + x] = 1; } } return c; }
+function darkLine(s, a, b) { const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / .25); for (let i = 1; i <= n; i++) if (inBeam(s, a.x + (b.x - a.x) * i / n, a.y + (b.y - a.y) * i / n, .3)) return false; return true; }
+// Dreht der Spieler einen beleuchteten Spiegel, schwingt der Strahl herum und trifft alles in der Naehe
+function sweep(s, i) {
+  const c = s.map.cells[i], x = i % s.map.w + .5, y = (i / s.map.w | 0) + .5; if (!s.light.touched[i] || s.t - (c.sw ?? -9) < CFG.sweepCd) return;
+  c.sw = s.sweepT = s.t; s.events.push({ k: 'sweep', x, y });
+  for (const e of s.enemies) { const d = Math.hypot(e.x - x, e.y - y); if (e.dead || d > CFG.sweepR + FOES[e.t].r || !sight(s.map, e, { x: x + (e.x - x) / (d || 1) * .75, y: y + (e.y - y) / (d || 1) * .75 })) continue; e.hp -= .35; e.guard = 0; e.stun = 1; const [a, b] = norm(e.x - x, e.y - y); e.kx = a * 6; e.ky = b * 6; if (e.hp <= 0) kill(s, e, 'sweep'); }
+}
+
 export function flip(s, i, by) { const c = s.map.cells[i]; c.o = 1 - c.o; s.events.push({ k: 'turn', i, by, x: i % s.map.w + .5, y: (i / s.map.w | 0) + .5 }); }
 
 function kill(s, e, how) {
-  e.dead = true; s.kills++; s.combo++; s.comboT = 3.5;
-  const pts = Math.round(FOES[e.t].pts * Math.min(8, 1 + (s.combo - 1 >> 1)) * s.df.pts); s.score += pts;
-  s.energy = Math.min(1, s.energy + CFG.killEnergy);
+  const act = how !== 'beam' || s.t - s.sweepT < 1.5 || e.bump > 0;      // von allein ins Licht gelaufen: halbe Punkte, keine Serie, kein Fokus
+  e.dead = true; s.kills++; if (act) { s.combo++; s.comboT = 3.5; }
+  const pts = Math.round(FOES[e.t].pts * (act ? Math.min(8, 1 + (Math.max(0, s.combo - 1) >> 1)) : .5) * s.df.pts); s.score += pts;
+  if (act) s.energy = Math.min(1, s.energy + CFG.killEnergy);
   s.events.push({ k: 'kill', x: e.x, y: e.y, t: e.t, pts, how, combo: s.combo });
   if (e.t === 'twin') for (const k of [-1, 1]) s.born.push(foe(s, 'mite', e.x + k * .1, e.y, k * 5));
   const hurtOne = s.players.some(p => !p.down && p.hp < p.maxHp), v = rnd(s);
   if (hurtOne && v < .09) s.drops.push({ x: e.x, y: e.y, t: 'heart', left: 9 }); else if (v > .8) s.drops.push({ x: e.x, y: e.y, t: 'spark', left: 7 });
   if (s.mod.chain && how !== 'win') for (const o of s.enemies) if (!o.dead && o !== e && Math.hypot(o.x - e.x, o.y - e.y) < 1 + s.mod.chain * .5) { o.hp -= .12 * s.mod.chain; o.burn = true; if (o.hp <= 0) kill(s, o, 'chain'); }
 }
-function foe(s, t, x, y, kx = 0) { return { id: s.nextId++, t, x, y, hp: FOES[t].hp, stun: .2, kx, ky: 0, m: '', mt: 0, cd: 1 + rnd(s), dx: 0, dy: 0, goal: -1 }; }
+function foe(s, t, x, y, kx = 0) { return { id: s.nextId++, t, x, y, hp: FOES[t].hp, stun: .2, kx, ky: 0, m: '', mt: 0, cd: 1 + rnd(s), dx: 0, dy: 0, goal: -1, wait: 0, guard: 0, bump: 0 }; }
 
 /* ---------- Boss ----------
    Er schwebt vor der Nordwand. Verwundbar ist er nur durch voll geladene Kristalle: Jede volle Ladung schlaegt eine Phase ab,
@@ -270,7 +281,10 @@ export function step(s, inputs, dt = STEP) {
     if (p.lit && p.dash <= 0) nova(s, p);
     p.near = -1; let bd = s.mod.reach;
     for (let i = 0; i < map.cells.length; i++) if (turnable(map.cells[i])) { const d = Math.hypot(i % map.w + .5 - p.x - p.fx * .25, (i / map.w | 0) + .5 - p.y - p.fy * .25); if (d < bd) { bd = d; p.near = i; } }
-    if (a.turn && p.turnCd <= 0 && p.near >= 0) { p.turnCd = CFG.turnCd; s.turns++; flip(s, p.near, n); }
+    if (a.turn && p.turnCd <= 0 && p.near >= 0) { p.turnCd = CFG.turnCd; s.turns++; sweep(s, p.near); flip(s, p.near, n); }
+    // Wer sich verschanzt, wird gezielt beschossen
+    if (Math.hypot(p.x - p.ax, p.y - p.ay) > 1.7) { p.ax = p.x; p.ay = p.y; p.idle = 0; } else p.idle += wd;
+    if (p.idle > CFG.idle && Object.keys(s.foes).length) { p.idle = CFG.idle - 2; zone(s, p.x, p.y, 1.3, 1.1); s.events.push({ k: 'hunt', x: p.x, y: p.y }); }
   });
 
   // Licht (Kolosse schlucken es)
@@ -281,8 +295,8 @@ export function step(s, inputs, dt = STEP) {
   const charging = s.charge > 0;
   s.wave -= wd * (charging ? 2.4 : 1);
   if (s.wave <= 0) {
-    s.wave = s.iv * (.75 + rnd(s) * .5);
-    const t = s.enemies.length + s.spawns.length < s.cap + (s.players.length - 1) * 3 ? pickType(s) : null;
+    const late = Math.min(1, s.t / 100); s.wave = s.iv * (.75 + rnd(s) * .5) * (1 - late * .45);           // mit der Zeit immer dichter
+    const t = s.enemies.length + s.spawns.length < s.cap + Math.floor(s.t / 25) + (s.players.length - 1) * 3 ? pickType(s) : null;
     if (t) for (let k = 0; k < 30; k++) {
       const x = 1.5 + Math.floor(rnd(s) * (map.w - 2)), y = 1.5 + Math.floor(rnd(s) * (map.h - 2));
       if (solid(map, x, y) || alive.some(p => Math.hypot(p.x - x, p.y - y) < 3.2) || inBeam(s, x, y, .8)) continue;
@@ -295,14 +309,15 @@ export function step(s, inputs, dt = STEP) {
   // Gegner
   const live = s.players.filter(p => !p.down);
   const field = live.length ? flow(map, live.map(p => Math.floor(p.y) * map.w + Math.floor(p.x))) : null;
+  const lit = litCells(s), safe = live.length ? flow(map, live.map(p => Math.floor(p.y) * map.w + Math.floor(p.x)).filter(i => !lit[i]), lit) : null;
   for (const e of s.enemies) {
-    if (e.dead) continue;
+    if (e.dead) continue; e.guard = Math.max(0, e.guard - wd); e.bump = Math.max(0, e.bump - wd);
     const F = FOES[e.t]; let vx = 0, vy = 0;
     const p = live.reduce((b, q) => !b || Math.hypot(q.x - e.x, q.y - e.y) < Math.hypot(b.x - e.x, b.y - e.y) ? q : b, null);
     if (e.kx || e.ky) { move(map, e, F.r, e.kx * wd, e.ky * wd); const k = Math.exp(-7 * wd); e.kx *= k; e.ky *= k; if (Math.abs(e.kx) + Math.abs(e.ky) < .1) e.kx = e.ky = 0; }
     if (e.stun > 0) { e.stun -= wd; e.m = ''; }
     else if (p) {
-      const d = Math.hypot(p.x - e.x, p.y - e.y), see = d < 7 && sight(map, e, p), direct = norm(p.x - e.x, p.y - e.y), go = d < 1.2 || see && d < 2.5 ? direct : steer(map, field, e);
+      const d = Math.hypot(p.x - e.x, p.y - e.y), see = d < 7 && sight(map, e, p), direct = norm(p.x - e.x, p.y - e.y), round = safe[Math.floor(e.y) * map.w + Math.floor(e.x)] < 9999 && e.guard <= 0 && e.t !== 'brute', go = (d < 1.2 || see && d < 2.5) && (e.guard > 0 || e.t === 'brute' || darkLine(s, e, p)) ? direct : steer(map, round ? safe : field, e);
       e.cd -= wd; e.mt -= wd;
       if (e.t === 'saboteur') {
         if (e.goal < 0) { const c = [], lit = []; map.cells.forEach((q, i) => { if (turnable(q)) { c.push(i); if (s.light.touched[i]) lit.push(i); } }); const l = lit.length ? lit : c; if (l.length) e.goal = l[Math.floor(rnd(s) * l.length)]; }
@@ -322,14 +337,16 @@ export function step(s, inputs, dt = STEP) {
         else if (!see || d > 5) [vx, vy] = go; else if (d < 3) { vx = -direct[0]; vy = -direct[1]; }
       } else [vx, vy] = go;
       if (d < F.r + CFG.playerR) {
-        if (p.dash > 0 && e.t !== 'brute') { if (e.t === 'saboteur') kill(s, e, 'dash'); else { e.stun = 1.4; e.kx = p.fx * 9; e.ky = p.fy * 9; s.events.push({ k: 'bump', x: e.x, y: e.y }); } }
+        if (p.dash > 0 && e.t !== 'brute') { if (e.t === 'saboteur') kill(s, e, 'dash'); else { e.stun = 1.4; e.bump = 1.6; e.guard = 0; e.kx = p.fx * 13; e.ky = p.fy * 13; s.events.push({ k: 'bump', x: e.x, y: e.y }); } }
         else if (e.stun <= 0) hurt(s, p, e);
       }
     }
     for (const o of s.enemies) if (o !== e) { const dx = e.x - o.x, dy = e.y - o.y, d = Math.hypot(dx, dy), m = F.r + FOES[o.t].r; if (d < m && d > 1e-4) { vx += dx / d * .9; vy += dy / d * .9; } }
+    // Vor dem Licht zoegern sie, laden einen Schutz auf und brechen dann durch
+    if ((vx || vy) && e.t !== 'brute' && e.m !== 'ram' && e.guard <= 0 && !inBeam(s, e.x, e.y, F.r + .08)) { const l = Math.hypot(vx, vy); if (inBeam(s, e.x + vx / l * .3, e.y + vy / l * .3, F.r + .1)) { vx = vy = 0; e.wait += wd; if (e.wait > 1.5) { e.wait = 0; e.guard = 1.25; s.events.push({ k: 'guard', x: e.x, y: e.y }); } } }
     if (e.m !== 'ram') move(map, e, F.r, vx * F.v * s.df.v * wd, vy * F.v * s.df.v * wd);
     if (vx || vy) { e.dx = e.m === 'wind' ? e.dx : vx; e.dy = e.m === 'wind' ? e.dy : vy; }
-    e.burn = inBeam(s, e.x, e.y, F.r + .08);
+    e.burn = e.guard <= 0 && inBeam(s, e.x, e.y, F.r + .08);
     if (!e.dead && e.burn && (e.hp -= wd) <= 0) kill(s, e, 'beam');
   }
   // Leuchtkugeln, Beute, Boss und seine Einschlaege

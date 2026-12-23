@@ -71,7 +71,7 @@ export function endless(n, seed) {
   if (n > 0) foes.saboteur = 1.5; if (n > 1) foes.rammer = 2; if (n > 2) foes.twin = 2; if (n > 3) foes.shooter = 2; if (n > 5) foes.brute = 1;
   if (boss) { delete foes.brute; delete foes.shooter; }
   return { name: boss ? BOSSES[(n / 5 | 0) % 4] : 'Raum ' + (n + 1), map: g.map, turns: g.turns, foes, world: (n / 5 | 0) % 4, boss: boss ? { name: BOSSES[(n / 5 | 0) % 4], hp: Math.min(5, 3 + (n / 10 | 0)) } : undefined,
-    iv: Math.max(1.2, 3.1 - n * .14) * (boss ? 1.6 : 1), cap: Math.min(13, 4 + n) - (boss ? 2 : 0), delay: 2.5, hold: boss ? 4 : 5 + Math.min(7, n * .5) };
+    iv: Math.max(1.3, 5.2 - n * .28) * (boss ? 1.5 : 1), cap: Math.min(12, 3 + (n * .7 | 0)) - (boss ? 2 : 0), delay: 2.5, hold: boss ? 4 : 5 + Math.min(7, n * .5) };
 }
 // Drei Upgrades zur Auswahl; gleicher Seed, gleiches Angebot
 export function offer(n, seed, have, all) { const R = random(seed * 31 + n * 977), l = Object.keys(all).filter(k => (have[k] || 0) < all[k].max); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l.slice(0, 3); }

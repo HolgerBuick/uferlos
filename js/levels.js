@@ -85,7 +85,7 @@ export const LEVELS = [
     "#...b#.#....#",
     "#...#...g...#",
     "#############"],"turns":4},
-  {"name":"Zellteilung","tip":"twin","foes":{"twin":4,"drone":1},"iv":2.9,"cap":6,"hold":8,"delay":2.5,"world":1,"map":[
+  {"name":"Zellteilung","tip":"twin","foes":{"twin":3,"drone":2},"iv":4,"cap":4,"hold":7.5,"delay":2.5,"world":1,"map":[
     "#############",
     "#.g..../....#",
     "#.........#.#",
@@ -209,7 +209,7 @@ export const LEVELS = [
     "#....F.#.....#",
     "#......#..##.#",
     "########^#####"],"turns":5},
-  {"name":"Milchstraße","tip":"","foes":{"twin":3,"rammer":2,"shooter":2,"saboteur":1},"iv":2,"cap":10,"hold":11,"delay":2.5,"world":3,"map":[
+  {"name":"Milchstraße","tip":"","foes":{"twin":2,"rammer":2,"shooter":1,"drone":2,"saboteur":1},"iv":3.1,"cap":7,"hold":9,"delay":2.5,"world":3,"map":[
     "#####D######g##",
     "#.............#",
     "#\\./..........#",
