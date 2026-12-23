@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Lichtbruch</title>
+<meta name="claude:search" content="Lichtbruch ist ein 3D-Spiel mit Logik und Action für Handy und PC. Man dreht Spiegel, lenkt Lichtstrahlen auf Kristalle und wehrt mit denselben Strahlen Drohnen ab; Zeitlupe hilft beim Denken. 12 Level, Endlosmodus und Koop zu zweit in einer steinernen Arena mit goldenem und blauem Licht. Spiegelrätsel, Laser-Puzzle, Arena-Spiel.">
+<meta name="description" content="Dreh Spiegel, lenk das Licht, überleb den Schwarm. 3D-Spiel mit Logik und Action für Handy und PC.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0c2a2e">
+<meta property="og:title" content="Lichtbruch">
+<meta property="og:description" content="Dreh Spiegel, lenk das Licht, überleb den Schwarm.">
+<meta property="og:image" content="https://holgerbuick.github.io/3d-game/icons/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lichtbruch">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-screen="title">
+<canvas id="view" aria-label="Spielfeld"></canvas>
+<div id="veil"></div><div id="pops"></div>
+
+<div id="hud">
+  <div id="life"></div>
+  <div id="goal"><div id="gems"></div><div id="bar"><i></i></div></div>
+  <div id="side"><b id="score">0</b><span id="combo"></span></div>
+  <button id="pause" class="round" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+  <div id="energy"><i></i><span>Fokus</span></div>
+</div>
+<div id="call" aria-live="polite"></div>
+
+<div id="pad">
+  <div id="stick"><i></i></div>
+  <button data-a="focus" class="act f"><svg viewBox="0 0 24 24"><path d="M7 3h10M7 21h10M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9s8 4 8 9"/></svg>Fokus</button>
+  <button data-a="dash" class="act d"><svg viewBox="0 0 24 24"><path d="M4 6l6 6-6 6M12 6l6 6-6 6"/></svg>Sprint</button>
+  <button data-a="turn" class="act t"><svg viewBox="0 0 24 24"><path d="M19 8a8 8 0 1 0 1 6M20 3v5h-5"/></svg>Drehen</button>
+</div>
+
+<section id="title" class="screen">
+  <div class="poster">
+    <h1>Lichtbruch</h1>
+    <p>Dreh die Spiegel. Lenk das Licht auf die Kristalle. Alles, was dich jagt, verbrennt darin.</p>
+    <nav>
+      <button id="play" class="main">Spielen</button>
+      <button id="toLevels">Level wählen</button>
+      <button id="endless">Endlosmodus</button>
+      <button id="coop">Zu zweit</button>
+    </nav>
+    <div class="small"><button id="help">Anleitung</button><button id="install">Installieren</button><button id="share">Teilen</button><button id="sound" aria-pressed="true">Ton an</button></div>
+  </div>
+</section>
+
+<section id="levels" class="screen sheet"><div class="panel"><h2>Level</h2><div id="grid"></div><button class="back">Zurück</button></div></section>
+
+<section id="howto" class="screen sheet"><div class="panel text">
+  <h2>Anleitung</h2>
+  <p><b>Ziel:</b> Bring alle Kristalle gleichzeitig zum Leuchten und halte das Licht, bis der Balken oben voll ist. Beim ersten Leuchten wacht der Schwarm auf.</p>
+  <ul>
+    <li><b>Drehen</b> kippt den markierten Spiegel neben dir.</li>
+    <li><b>Der Strahl</b> verbrennt Gegner. Dir schadet er nicht. Lock sie hinein.</li>
+    <li><b>Sprint</b> macht dich kurz unverwundbar. Sprintest du durch einen Strahl, löst du eine Lichtwelle aus (lädt nach, wenn deine Laterne leuchtet).</li>
+    <li><b>Fokus</b> halten: Zeitlupe, der ganze Raum im Blick, und gestrichelt siehst du, wohin das Licht nach der Drehung ginge. Abschüsse laden ihn auf.</li>
+  </ul>
+  <h3>Kristalle</h3>
+  <p>Kugel braucht goldenes Licht, Raute blaues, Stern beides zugleich.</p>
+  <h3>Gegner</h3>
+  <ul id="foelist"></ul>
+  <h3>Steuerung</h3>
+  <ul>
+    <li><b>Handy:</b> links wischen zum Laufen, rechts die drei Tasten.</li>
+    <li><b>PC:</b> WASD oder Pfeile, <kbd>E</kbd> oder Linksklick dreht, <kbd>Leertaste</kbd> oder Rechtsklick sprintet, <kbd>Q</kbd> hält den Fokus, <kbd>Esc</kbd> Pause.</li>
+    <li><b>Zu zweit, Spieler 2:</b> Pfeile, <kbd>Enter</kbd> dreht, rechte <kbd>Umschalt</kbd> sprintet, <kbd>-</kbd> Fokus. Oder ein Gamepad.</li>
+  </ul>
+  <button class="back">Zurück</button>
+</div></section>
+
+<section id="ready" class="screen"><div class="card"><h2 id="rname"></h2><p id="rtip"></p><button id="go" class="main">Los</button></div></section>
+
+<section id="paused" class="screen sheet"><div class="panel narrow"><h2>Pause</h2><button id="resume" class="main">Weiter</button><button id="hint">Tipp zeigen</button><button id="retry">Neu starten</button><button id="sound2">Ton an</button><button id="quit">Zum Menü</button></div></section>
+
+<section id="over" class="screen sheet"><div class="panel narrow"><h2 id="oname"></h2><div id="stars"></div><p id="ostat"></p><button id="next" class="main"></button><button id="again">Nochmal</button><button id="share2">Ergebnis teilen</button><button id="quit2">Zum Menü</button></div></section>
+
+<div id="toast" role="status"></div>
+<noscript>Für Lichtbruch muss JavaScript eingeschaltet sein.</noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
