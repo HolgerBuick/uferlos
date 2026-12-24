@@ -28,7 +28,7 @@ export const LEVELS = [
   R('Sternenmeer', 34, 38, 60, { shape: 'acht', land: [[0, 0, 1.9]], foes: { vent: 1, berg: 2, jelly: 1 }, pearls: [3, 3, 2], pairs: 3, curse: 3 }),
   R('König der Tiefe', 36, 38, 80, { boss: 1, foes: { kraken: 1, shark: 1, puffer: 1 }, crabs: 2, thread: 40 }),
 ].map((l, i) => ({ ...l, world: i / 5 | 0 }));
-export const par = l => Math.round((l.goal * l.w * l.h / 1000) * 1.1 + (l.pairs || 0) * 9 + 14);
+export const par = l => Math.round((l.goal * l.w * l.h / 1000) * .95 + (l.pairs || 0) * 8 + 10);
 // Endlos und Tagesmeer: Meere aus einer Zahl
 export function ocean(n, seed) {
   let q = (seed * 7919 + n * 104729) >>> 0; const R = () => (q = (Math.imul(q, 1664525) + 1013904223) >>> 0) / 4294967296, pick = l => l[R() * l.length | 0], shape = pick(['rund', 'eckig', 'ring', 'kreuz', 'bohne', 'herz', 'welle', 'acht', 'sanduhr']), boss = n % 5 === 4, d = 2 + Math.min(4, n * .5) | 0, foes = {}; for (let k = 0; k < (boss ? 1 + n / 6 | 0 : d); k++) { const t = pick(['jelly', 'jelly', 'puffer', 'shark', 'berg', ...(n > 2 ? ['vent', 'shark'] : [])]); foes[t] = Math.min(t === 'vent' ? 2 : 3, (foes[t] || 0) + 1); } if (boss) foes.kraken = 1;

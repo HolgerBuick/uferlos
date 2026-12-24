@@ -1,10 +1,10 @@
 // Uferlos: Spielregeln. Ohne Browser, Uhr und fremden Zufall; der Zustand ist einfach zu speichern und zu verschicken.
 // Der Otter zieht auf dem Wasser eine Schnur. Schliesst sie sich, wird das Umschlossene zu Land.
 export const C = .25, WATER = 0, LAND = 1, REEF = 2, LINE = 3, STEP = 1 / 60;
-export const CFG = { swim: 6.4, walk: 7.6, r: .3, hearts: 3, inv: 2, fuse: 9.6, loop: 14, minLasso: 8 };
+export const CFG = { swim: 8.4, walk: 9.6, r: .3, hearts: 3, inv: 2, fuse: 12.5, loop: 14, minLasso: 8 };
 export const FOES = {
-  jelly: { r: .5, v: 2.3, pts: 100, name: 'Qualle' }, shark: { r: .5, v: 2.4, pts: 250, name: 'Hai' }, puffer: { r: .45, v: 1.7, pts: 200, name: 'Kugelfisch' },
-  crab: { r: .4, v: 3.1, pts: 200, name: 'Krabbe' }, berg: { r: 1.05, v: 1, pts: 300, name: 'Eisberg' }, vent: { r: .8, v: 0, pts: 400, name: 'Feuerschlot' }, kraken: { r: 1.25, v: 2.1, pts: 2000, name: 'Krake' },
+  jelly: { r: .5, v: 3.1, pts: 100, name: 'Qualle' }, shark: { r: .5, v: 3.3, pts: 250, name: 'Hai' }, puffer: { r: .45, v: 2.4, pts: 200, name: 'Kugelfisch' },
+  crab: { r: .4, v: 3.7, pts: 200, name: 'Krabbe' }, berg: { r: 1.05, v: 1.5, pts: 300, name: 'Eisberg' }, vent: { r: .8, v: 0, pts: 400, name: 'Feuerschlot' }, kraken: { r: 1.25, v: 2.7, pts: 2000, name: 'Krake' },
 };
 export const rnd = s => { s.rng = (s.rng + 0x6D2B79F5) | 0; let t = Math.imul(s.rng ^ s.rng >>> 15, 1 | s.rng); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const at = (s, x, y) => { const a = Math.floor(x / C), b = Math.floor(y / C); return a < 0 || b < 0 || a >= s.w || b >= s.h ? REEF : s.g[b * s.w + a]; };
@@ -76,9 +76,11 @@ export const reach = s => s.max + (s.p.long > 0 ? 14 : 0);
 export function step(s, a, dt = STEP) {
   s.events = []; if (s.status !== 'play') return s; s.t += dt; const p = s.p;
   for (const k of ['inv', 'fast', 'long']) p[k] = Math.max(0, p[k] - dt); s.freeze = Math.max(0, s.freeze - dt);
-  const m = Math.min(1, Math.hypot(a.mx || 0, a.my || 0));
-  if (m > .1) { const to = Math.atan2(a.my, a.mx); let d = to - p.a; d -= Math.round(d / 6.28318) * 6.28318; p.a += Math.abs(d) > 2.6 ? d : Math.max(-26 * dt, Math.min(26 * dt, d)); }     // Kehrtwende sofort, Kurven butterweich
-  const V = m > .1 ? (at(s, p.x, p.y) === LAND ? CFG.walk : CFG.swim) * (p.fast > 0 ? 1.4 : 1) : 0; p.v += Math.max(-90 * dt, Math.min(75 * dt, V - p.v)); if (p.v > 0) walk(s, p.v * dt); if (s.status !== 'play') return s;
+  // Entweder Richtung (mx, my) mit festem Tempo oder eine genaue Strecke (dx, dy), die der Daumen vorgibt
+  const own = a.dx !== undefined, m = own ? 0 : Math.min(1, Math.hypot(a.mx || 0, a.my || 0));
+  if (own) { const d = Math.min(.4, Math.hypot(a.dx, a.dy)); p.v += (d / dt - p.v) * .4; if (d > .001) { p.a = Math.atan2(a.dy, a.dx); walk(s, d); } }
+  if (m > .1) { const to = Math.atan2(a.my, a.mx); let d = to - p.a; d -= Math.round(d / 6.28318) * 6.28318; p.a += Math.abs(d) > 2.6 ? d : Math.max(-45 * dt, Math.min(45 * dt, d)); }     // Kehrtwende sofort, Kurven butterweich
+  const V = m > .1 ? (at(s, p.x, p.y) === LAND ? CFG.walk : CFG.swim) * (p.fast > 0 ? 1.4 : 1) : 0; if (!own) p.v += Math.max(-120 * dt, Math.min(110 * dt, V - p.v)); if (!own && p.v > 0) walk(s, p.v * dt); if (s.status !== 'play') return s;
   if (s.fuse !== null) { s.fuse += CFG.fuse * dt; if (s.fuse >= s.len - .25) hurt(s, 'schnur'); }
   if (s.freeze <= 0) for (const e of s.foes) foe(s, e, dt);
   for (const e of s.foes) touch(s, e); s.foes = s.foes.filter(e => !e.dead);
@@ -117,7 +119,7 @@ function foe(s, e, dt) {
   if (e.t === 'crab') return crab(s, e, dt);
   if (e.t === 'puffer') { const k = Math.sin(s.t * 1.1 + e.ph); e.big = Math.max(0, Math.min(1, k * 2.2 - .5)); e.r = F.r + e.big * .75; }
   if (e.t === 'shark') {
-    if (e.m === 'wind') { if (e.mt <= 0) { e.m = 'dash'; e.mt = 1; aimAt(e, p.x, p.y, 9.2); s.events.push({ k: 'dash', x: e.x, y: e.y }); } return; }
+    if (e.m === 'wind') { if (e.mt <= 0) { e.m = 'dash'; e.mt = 1; aimAt(e, p.x, p.y, 13); s.events.push({ k: 'dash', x: e.x, y: e.y }); } return; }
     if (e.m === 'dash') { if (bounce(s, e, dt) || e.mt <= 0) { e.m = ''; e.cd = 3 + rnd(s) * 2; const v = Math.hypot(e.vx, e.vy) / F.v; e.vx /= v; e.vy /= v; } return; }
     if (p.out && d < 8.5 && e.cd <= 0) { e.m = 'wind'; e.mt = .8; e.tx = p.x; e.ty = p.y; s.events.push({ k: 'wind', x: e.x, y: e.y }); return; }
   }

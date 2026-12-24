@@ -4,7 +4,7 @@ Spielen: https://holgerbuick.github.io/3d-game/
 
 Ein kleiner Otter zieht eine Schnur durchs Meer. Schließt sie sich, wird alles Umschlossene zur Insel. Je mutiger der Bogen, desto mehr Punkte. Aber: Berührt ein Tier die Schnur, läuft ein Funke auf den Otter zu.
 
-- **Ein Daumen genügt:** ziehen, egal wo auf dem Bildschirm. Am PC Pfeiltasten, WASD, Maus oder Gamepad.
+- **Ein Daumen genügt:** Der Otter macht jede Daumenbewegung genau nach, egal wo auf dem Bildschirm. Am PC Pfeiltasten, WASD, Maus oder Gamepad.
 - **25 Meere in fünf Welten:** Blumeninseln, Palmenwüste, Eisreich, Feuerland, Lichterstadt. Jede Welt hat eigene Tiere, Regeln und Bauten, am Ende wartet ein Krake.
 - **Schätze:** zwei gleiche in einem Zug umschließen, ohne fremde und ohne Fluchstein.
 - **Endlos** und **Tagesmeer** (für alle gleich).

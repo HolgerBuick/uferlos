@@ -1,12 +1,12 @@
 import { create, step, STEP, C, LAND, REEF, LINE } from './sim.js'; import { LEVELS, ocean, par } from './levels.js'; import { WORLDS, PEARL } from './worlds.js'; import { createView } from './render.js'; import { createInput } from './input.js'; import { createBot } from './bot.js'; import * as audio from './audio.js'; import { setupApp, share, toast } from './app.js';
-const $ = id => document.getElementById(id), KEY = 'uferlos', S0 = { stars: [], best: [], endless: 0, daily: null, music: .35, fx: .8, reach: 1, gfx: 'auto', buzz: true, seen: {} };
+const $ = id => document.getElementById(id), KEY = 'uferlos', S0 = { stars: [], best: [], endless: 0, daily: null, music: .35, fx: .8, reach: 1, finger: 'mit', gfx: 'auto', buzz: true, seen: {} };
 const save = (() => { try { return { ...S0, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return { ...S0 }; } })(), store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch {} };
-const view = createView($('view')), input = createInput($('view'), $('thumb')), app = setupApp(), coarse = matchMedia('(pointer: coarse)').matches;
+const view = createView($('view')), input = createInput($('view'), $('thumb'), (x, y) => view.world(x, y)), app = setupApp(), coarse = matchMedia('(pointer: coarse)').matches;
 let s = null, mode = 'demo', idx = 0, run = null, bot = null, acc = 0, last = 0, prev = new Map(), hold = 0, screen = 'title', tick = 0, over = 0, demoN = Math.random() * 5 | 0, warned = 0, shown = {};
 const num = n => Math.round(n).toLocaleString('de-DE'), today = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }, stars = () => save.stars.reduce((a, b) => a + (b || 0), 0), open = i => i === 0 || save.stars[i - 1] > 0;
 
 const TIPS = {
-  start: [coarse ? 'Zieh mit dem Daumen, egal wo auf dem Bildschirm' : 'Pfeiltasten, WASD oder Maustaste halten', 'Schwimm raus und zurück ans Land: Was du umschließt, wird Insel'],
+  start: [coarse ? 'Beweg den Daumen, egal wo: Der Otter macht es genau nach' : 'Pfeiltasten, WASD oder Maustaste halten', 'Schwimm raus und zurück ans Land: Was du umschließt, wird Insel'],
   fuse: ['Berührt ein Tier deine Schnur, läuft ein Funke los. Schnell an Land!', 'Umschließt du Tiere, sind sie gefangen und bringen Punkte'],
   perlen: ['Umschließe zwei gleiche Schätze in einem Zug', 'Ein fremder Schatz dazwischen? Dann klappt es nicht. Schwimm drum herum'],
   hai: ['Der Hai zittert, bevor er losschießt. Dann ausweichen'], krake: ['Der Krake braucht Platz. Nimm ihm das Meer weg!'], puffer: ['Kugelfische blasen sich auf. Warte, bis sie klein sind'], crab: ['Krabben laufen an der Küste. An Land bist du nur im Inneren sicher', 'Umbaue eine Krabbe mit Land, dann ist sie gefangen'],
@@ -63,11 +63,17 @@ function adapt(ms) { if (save.gfx !== 'auto' || document.hidden) return; slow +=
 function frame(now) {
   requestAnimationFrame(frame); const raw = Math.min(.25, (now - last) / 1000 || 0); last = now; let dt = Math.min(raw, .1); if (!s) return; if (raw < .2) adapt(raw * 1000);
   const live = screen === 'play' || mode === 'demo'; if (screen === 'pause') dt = 0; let sim = dt; if (hold > 0) { hold -= dt; sim = 0; }
-  if (live && s.status === 'play') { acc = Math.min(acc + sim, .1); let a = null; while (acc >= STEP) { if (mode === 'demo') a = bot(s); else a ||= input.read(...view.screen(s.p.x, s.p.y, 0)); prev.clear(); prev.set(0, [s.p.x, s.p.y]); for (const e of s.foes) prev.set(e.id, [e.x, e.y]); step(s, a); acc -= STEP; for (const e of s.events) react(e); if (s.status !== 'play') break; } if (input.takeStart()) pause();
+  if (live && s.status === 'play') { acc = Math.min(acc + sim, .1); let a = null; while (acc >= STEP) { if (mode === 'demo') a = bot(s); else a = act(input.read(s.p, STEP)); prev.clear(); prev.set(0, [s.p.x, s.p.y]); for (const e of s.foes) prev.set(e.id, [e.x, e.y]); step(s, a); acc -= STEP; for (const e of s.events) { react(e); if (mode !== 'demo' && (e.k === 'hurt' || e.k === 'snap')) input.stop(); } if (s.status !== 'play') break; } if (input.takeStart()) pause();
     if (mode !== 'demo') { if (s.p.out) { const n = s.len / 1.6 | 0; if (n > tick) audio.sfx({ k: 'tick', n: n - 1 }); tick = n; } else tick = 0; audio.musicTick(s.fuse !== null ? 1 : s.p.out ? .35 : .15, s.freeze > 0); } }
   else if (over) { over += dt; if (s.status === 'won' && Math.random() < dt * 4.5) view.firework(); if (over > (s.status === 'won' ? 2.5 : 1.1) && screen === 'play') finish(); audio.musicTick(.1, false); }
   if (mode === 'demo') { audio.musicTick(.1, false); if (s.status !== 'play' && (over += dt) > 4) { begin(ocean(1 + (demoN++ * 3 + 1) % 9, demoN), demoN * 7 + 1); } }
+  if (mode !== 'demo') { const { x, y } = s.p, o = view.screen(x, y, 0); input.scale(view.screen(x + 1, y, 0)[0] - o[0], view.screen(x, y + .5, 0)[1] * 2 - o[1] * 2); }
   view.draw(dt, s.status === 'play' ? acc / STEP : 1, prev); if (mode !== 'demo') hud();
+}
+// Daumen kurz vor dem Ufer hochgenommen: den letzten Meter schwimmt der Otter selbst
+function act(a) {
+  if (!input.lifted) return a; const p = s.p; if (!p.out || s.len < 2) { input.settle(); return a; } const i = Math.floor(p.x / C), j = Math.floor(p.y / C); let b = null, bd = 1.3; for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) if (s.g[(j + y) * s.w + i + x] === LAND) { const X = (i + x + .5) * C - p.x, Y = (j + y + .5) * C - p.y, d = Math.hypot(X, Y); if (d < bd) { bd = d; b = [X, Y]; } }
+  if (!b) { input.settle(); return a; } return { mx: b[0], my: b[1] };
 }
 function pause() { if (screen === 'play' && s.status === 'play') { show('pause'); $('pt').textContent = s.name; $('pg').textContent = goalText(); } }
 
@@ -79,9 +85,9 @@ const again = () => mode === 'level' ? level(idx) : mode === 'daily' ? daily() :
 $('sea').addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (b) { audio.unlock(); audio.sfx({ k: 'click' }); level(+b.dataset.l); } });
 for (const [id, k] of [['music', 'music'], ['fx', 'fx']]) { $(id).value = save[k] * 100; $(id).oninput = () => { save[k] = $(id).value / 100; audio.unlock(); audio.volumes(save.music, save.fx); store(); }; }
 const pick = (id, k, f) => { const g = $(id), set = () => { for (const b of g.children) b.setAttribute('aria-pressed', String(String(save[k]) === b.dataset.v)); f?.(); }; g.onclick = e => { const v = e.target.dataset?.v; if (v === undefined) return; save[k] = v === 'true' ? true : v === 'false' ? false : isNaN(v) ? v : +v; store(); set(); }; set(); };
-pick('reach', 'reach', () => { input.reach = [7, 12, 22][save.reach]; }); pick('gfx', 'gfx', gfx); pick('buzz', 'buzz');
+pick('reach', 'reach', () => { input.gain = [1, 1.3, 1.8][save.reach]; }); pick('finger', 'finger', () => { input.point = save.finger === 'hin'; }); pick('gfx', 'gfx', gfx); pick('buzz', 'buzz');
 addEventListener('keydown', e => { if (e.code === 'Escape' || e.code === 'KeyP') { if (screen === 'play') pause(); else if (screen === 'pause') show('play'); else if (screen === 'map' || screen === 'opts') show('title'); } if ((e.code === 'Enter' || e.code === 'Space') && !/BUTTON|INPUT/.test(document.activeElement?.tagName)) { if (screen === 'title') $('go').click(); else if (screen === 'end') ($('next').hidden ? $('retry') : $('next')).click(); else if (screen === 'pause') show('play'); } if (e.code === 'KeyR' && screen === 'play') again(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); audio.sleep(true); } else audio.sleep(false); }); addEventListener('pointerdown', () => audio.unlock()); addEventListener('keydown', () => audio.unlock());
 audio.volumes(save.music, save.fx); title(); document.body.classList.add('ready'); requestAnimationFrame(frame);
 // Fuer Pruefungen
-window.__u = { get s() { return s; }, view, level, begin(L, seed) { mode = 'level'; begin(L, seed); show('play'); }, save, get screen() { return screen; } };
+window.__u = { input, get s() { return s; }, view, level, begin(L, seed) { mode = 'level'; begin(L, seed); show('play'); }, save, get screen() { return screen; } };
