@@ -37,6 +37,8 @@ export function sfx(e) {
     case 'boom': tone(85, t, .45, .5, 'sine', 30); hiss(t, .4, .4, 2200, .6, 'lowpass', 150); break;
     case 'roar': tone(95, t, .7, .28, 'triangle', 55); hiss(t, .5, .16, 400, 1, 'bandpass', 180); break;
     case 'item': [7, 12, 16].forEach((n, i) => mal(R + 12 + n, t + i * .06, .17)); break;
+    case 'cry': if (e.t === 'k') [0, .11, .25].forEach((d, i) => tone(2300 + i * 200, t + d, .08, .1, 'sine', 3300)); if (e.t === 's') for (let i = 0; i < 6; i++) tone(i % 2 ? 400 : 350, t + i * .07, .08, .11, 'sawtooth', i % 2 ? 350 : 390); if (e.t === 'f') { tone(700, t, .1, .13, 'triangle', 1250); tone(850, t + .15, .12, .12, 'triangle', 1400); } if (e.t === 'h') for (const d of [0, .2]) { tone(420, t + d, .1, .16, 'square', 190); hiss(t + d, .08, .2, 900); } if (e.t === 'b') { tone(105, t, .55, .3, 'sawtooth', 68); hiss(t, .5, .12, 300); } if (e.t === 'm') tone(1200, t, .07, .1, 'square'); break;
+    case 'gift': [12, 19, 24].forEach((n, i) => mal(R + n, t + i * .05, .16, .4)); break;
     case 'click': mal(R + 12, t, .1, .2); break;
     case 'won': [0, 4, 7, 12, 16, 19, 24].forEach((n, i) => mal(R + n, t + .15 + i * .1, .24, 1.2)); break;
     case 'lost': [7, 3, 0, -5].forEach((n, i) => mal(R + n, t + i * .18, .22, .8)); break;

@@ -7,6 +7,11 @@ export const BUILD = [
   { id: 'herz', m: 'tent', icon: '❤️', name: 'Kräuterzelt', text: 'Ein Herz mehr', cost: [150, 450] },
   { id: 'schild', m: 'icecastle', icon: '🛡️', name: 'Schutzburg', text: 'Der erste Treffer in jedem Meer tut nichts', cost: [400] },
 ];
+// Kleiderschrank: Huete und Schnuere (vier Farben im Wechsel), reiner Spass
+export const HATS = [['', '🚫', 0], ['cap', '🧢', 40], ['blume', '🌸', 80], ['party', '🥳', 120], ['koch', '👨‍🍳', 180], ['pirat', '🏴‍☠️', 260], ['zauber', '🧙', 360], ['krone', '👑', 600]];
+export const ROPES = [[0xf0394a, 0xf0394a, 0xffffff, 0xffffff], [0xffc93c, 0xffc93c, 0x39b54a, 0x39b54a], [0xff7ac0, 0xff7ac0, 0xfff0b0, 0xfff0b0], [0x18b7c9, 0x18b7c9, 0xffffff, 0x18b7c9], [0xf0394a, 0xffa11f, 0xffe03c, 0x3ecf52, 0x2f8df0, 0x9a5cf0], [0xffb700, 0xffd84a, 0xfff6c8, 0xffd84a]], ROPE_COST = [0, 30, 60, 100, 200, 400];
+// Alle 20 Minuten findet ein Bewohner Muscheln, hoechstens acht auf einmal
+export const GIFT = 20 * 60e3, gifts = (since, now, n) => Math.max(0, Math.min(8, n, Math.floor((now - since) / GIFT)));
 export const boon = b => ({ rope: (b.seil || 0) * 4, calm: [0, 5, 8, 12][b.eis || 0], market: (b.markt || 0) * .25, shield: !!b.schild });
 export const cheapest = save => { const l = BUILD.filter(b => (save.build[b.id] || 0) < b.cost.length).map(b => b.cost[save.build[b.id] || 0]); return l.length ? Math.min(...l) : Infinity; };
 const SLOT = [[-.5, -.42], [.52, -.36], [.02, -.72], [-.6, .3], [.6, .28]];

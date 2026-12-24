@@ -22,23 +22,25 @@
 </head>
 <body data-screen="home">
 <canvas id="view" aria-label="Spielfeld"></canvas>
-<div id="veil"></div><div id="pops"></div><div id="grab"><i></i></div>
+<div id="veil"></div><div id="pops"></div><div id="grab"><i></i></div><div id="emo" aria-hidden="true"></div>
 <div id="hud">
   <div id="left"><div id="hearts"></div><div id="ropes" aria-label="Schnüre"></div></div>
   <div id="mid"><div id="crew"></div><div id="bar"><i id="fill"></i><b>Krake</b></div></div>
   <div id="right"><span class="shell"><span id="score">0</span> 🐚</span><button id="pausebtn" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8.5 6v12M15.5 6v12"/></svg></button></div>
 </div>
-<div id="banner"></div><div id="say" role="status"></div><div id="hand" hidden><i></i></div>
+<button id="tip" aria-label="Tipp">💡<small></small></button>
+<div id="banner"></div><div id="say" role="status"></div><div id="hand" hidden>👆</div><div id="lesson"></div>
 
 <main id="home" class="screen">
   <h1>Uferlos</h1>
   <div id="stats"><span><b id="purse"></b> 🐚</span><span><b id="people"></b> 🏡</span><span id="suns" aria-label="Sonnenperlen"></span></div>
   <button id="go" class="big">Losschwimmen</button>
-  <nav><button id="tobuild">Bauen</button><button id="tomap">Seekarte</button></nav>
+  <nav><button id="tobuild">Bauen</button><button id="todress">Otter</button><button id="tomap">Seekarte</button></nav>
   <nav class="low"><button id="gear">Einstellungen</button><button id="share">Teilen</button><button id="install">Installieren</button></nav>
 </main>
 <section id="map" class="screen"><header><button class="back" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Seekarte</h2><span><em class="star"></em><b id="all"></b></span></header><nav id="extra"><button id="toend">Endlos <small id="rec"></small></button><button id="today">Tagesmeer</button></nav><div id="sea"></div></section>
 <section id="shop" class="screen"><header><button class="back" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Bauen</h2><span><b id="money"></b> 🐚</span></header><ul id="shoplist"></ul></section>
+<section id="dress" class="screen"><div class="sheet"><header><button class="back" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Otter</h2><span><b id="coins"></b> 🐚</span></header><div id="hats"></div><div id="cords"></div></div></section>
 <section id="card" class="screen card"><div class="sheet"><h2 id="ch"></h2><div id="cp"></div><div id="ct"></div></div><button id="ok" class="big">Verstanden</button></section>
 <section id="opts" class="screen"><header><button class="back" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Einstellungen</h2><span></span></header>
   <div class="rows">

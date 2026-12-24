@@ -52,6 +52,18 @@ export function otter() {
   const cap = mesh(new T.TorusGeometry(.2, .055, 8, 20), std(0xff4f5e, .6)); cap.rotation.x = 1.35; cap.position.set(0, .34, .22); const tail = []; let at = new T.Group(); at.position.set(0, .22, -.5); b.add(at); for (let i = 0; i < 4; i++) { const t = s(.13 - i * .018, fur, 0, 0, -.08, 1.15, .5, 1.5), n = new T.Group(); at.add(t); n.position.z = -.19; at.add(n); tail.push(at); at = n; }
   const paws = [[.16, .2], [-.16, .2], [.16, -.24], [-.16, -.24]].map(([x, z]) => { const o = s(.075, fur, x, .07, z, 1, .8, 1.3); b.add(o); return o; }); b.add(body, belly, head, cap); g.add(b); g.scale.setScalar(1.75); g.userData = { b, head, tail, paws }; return g;
 }
+// Huete, passend zum Kopf des Otters
+export const HAT = {
+  cap: () => merge([[ball(.2, 0, .13, -.02, 1.15, .8, 1.15), 0x2f7fe0], [ball(.17, 0, .11, .2, 1, .2, 1), 0xffffff], [ball(.03, 0, .29, -.02), 0xffffff]]),
+  blume: () => { const l = [], c = [0xff7ac0, 0xffffff, 0xffc93c]; for (let i = 0; i < 9; i++) { const a = i * .698; l.push([ball(.068, Math.cos(a) * .21, .13, Math.sin(a) * .19, 1, .8, 1, 7), c[i % 3]], [tiny(.05, Math.cos(a + .35) * .21, .11, Math.sin(a + .35) * .19), 0x4fae4a]); } return merge(l); },
+  party: () => merge([[cone(.15, .4, 0, .34, 0, 10), 0xff5d8f], [cyl(.115, .13, .05, 0, .24, 0, 10), 0xffc93c], [cyl(.06, .075, .05, 0, .36, 0, 10), 0x4fdcd6], [ball(.06, 0, .55, 0), 0xffffff]]),
+  koch: () => merge([[cyl(.17, .16, .16, 0, .22, 0, 12), 0xffffff], [ball(.16, .1, .36, 0), 0xffffff], [ball(.16, -.1, .36, .04), 0xf6f3ff], [ball(.16, 0, .38, -.09), 0xffffff]]),
+  pirat: () => merge([[ball(.3, 0, .17, 0, 1.15, .5, .62), 0x20222e], [ball(.2, 0, .24, -.02, 1, .8, .7), 0x20222e], [ball(.065, 0, .25, .14, 1, 1, .5), 0xffffff], [box(.22, .03, .03, 0, .17, .19), 0xffc93c]]),
+  zauber: () => merge([[cyl(.31, .31, .03, 0, .15, 0, 14), 0x5b3bc4], [cone(.18, .52, 0, .4, 0, 9), 0x6f4be0], [cyl(.175, .18, .05, 0, .19, 0, 10), 0xffc93c], [tiny(.05, .08, .36, .12), 0xffe27a], [tiny(.04, -.09, .3, .13), 0xffe27a]]),
+  krone: () => { const l = [[cyl(.19, .17, .1, 0, .19, 0, 12), 0xffc21a, .25]]; for (let i = 0; i < 6; i++) { const a = i * 1.047; l.push([cone(.055, .14, Math.cos(a) * .165, .3, Math.sin(a) * .165, 4), 0xffc21a, .25], [ball(.028, Math.cos(a) * .19, .19, Math.sin(a) * .19, 1, 1, 1, 6), i % 2 ? 0xff3b5c : 0x37c7f0, .4]); } return merge(l); },
+};
+export const chest = () => merge([[box(.8, .4, .55, 0, .3, 0), 0x9a5a2c], [cyl(.28, .28, .8, 0, .5, 0, 12, 0, 1.571), 0xb06c36], [box(.1, .5, .6, .26, .4, 0), 0xffc93c, .2], [box(.1, .5, .6, -.26, .4, 0), 0xffc93c, .2], [box(.16, .18, .06, 0, .46, .3), 0xffe27a, .5], [cyl(.55, .55, .12, 0, .04, 0, 14), 0xb9804c]]);
+export const gull = () => merge([[ball(.12, 0, 0, 0, .8, .7, 2.2, 8), 0xffffff], [cone(.04, .14, 0, 0, 0, 5).rotateX(1.57).translate(0, 0, .3), 0xffa11f]]), wing = k => merge([[box(.62, .02, .34, .33 * k, 0, 0), 0xffffff], [box(.22, .021, .24, .7 * k, 0, -.04), 0x4a5568]]);
 // Die Freunde. Blick nach +z, Fuesse bei y = 0
 const eye = (x, y, z, r = .045) => [[ball(r, x, y, z, 1, 1, 1, 6), 0x1b1626], [ball(r, -x, y, z, 1, 1, 1, 6), 0x1b1626]], legs = (x, z, h, r, c) => [[x, z], [-x, z], [x, -z], [-x, -z]].map(([a, b]) => [cyl(r, r, h, a, h / 2, b, 6), c]);
 export const FRIENDS = {
