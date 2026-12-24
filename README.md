@@ -1,6 +1,6 @@
 # Uferlos
 
-Spielen: https://holgerbuick.github.io/3d-game/
+Spielen: https://holgerbuick.github.io/uferlos/
 
 Ein Sturm hat alle Inseln verschluckt. Ein Otter malt mit seiner Schnur neues Land ins Meer, rettet seine Freunde von ihren Flößen und holt sie auf die Heimatinsel.
 
