@@ -13,16 +13,18 @@ export function createInput(stage, pad) {
   stage.addEventListener('contextmenu', e => e.preventDefault());
 
   // Schwebender Stick: entsteht dort, wo der linke Daumen aufsetzt
-  const base = pad.querySelector('#stick'), dot = base.firstElementChild; let sid = null, sx = 0, sy = 0; const R = 52;
+  const base = pad.querySelector('#stick'), dot = base.firstElementChild; let sid = null, sx = 0, sy = 0, R = 46, sens = .5, fixed = false;
   function knob(x, y, vis) { base.classList.toggle('live', vis); dot.style.transform = `translate(${x}px,${y}px)`; if (!vis) base.style.left = base.style.top = ''; }
   stage.addEventListener('pointerdown', e => {
     if (!on) return;
     if (e.pointerType === 'mouse') { if (e.button === 0) touch.turn = true; if (e.button === 2) touch.dash = true; return; }
-    if (sid === null) { sid = e.pointerId; sx = e.clientX; sy = e.clientY; base.style.left = sx + 'px'; base.style.top = sy + 'px'; knob(0, 0, true); }
+    if (sid === null) { sid = e.pointerId; sx = e.clientX; sy = e.clientY; if (fixed) { const r = base.getBoundingClientRect(); sx = r.x + r.width / 2; sy = r.y + r.height / 2; steer(e); return; } base.style.left = sx + 'px'; base.style.top = sy + 'px'; knob(0, 0, true); }
   });
-  addEventListener('pointermove', e => { if (e.pointerId !== sid) return; let x = e.clientX - sx, y = e.clientY - sy; const d = Math.hypot(x, y);
-    if (d > R * 1.4) { sx += x * (1 - R * 1.4 / d); sy += y * (1 - R * 1.4 / d); base.style.left = sx + 'px'; base.style.top = sy + 'px'; x = e.clientX - sx; y = e.clientY - sy; }
-    const k = Math.min(1, R / (Math.hypot(x, y) || 1)); x *= k; y *= k; knob(x, y, true); const m = Math.hypot(x, y) / R; touch.mx = m > .18 ? x / R : 0; touch.my = m > .18 ? y / R : 0; });
+  // Der erste Millimeter zaehlt: kleine tote Zone, volles Tempo schon vor dem Rand (je nach Empfindlichkeit), Rest folgt dem Daumen
+  function steer(e) { let x = e.clientX - sx, y = e.clientY - sy; const d = Math.hypot(x, y);
+    if (d > R && !fixed) { sx += x * (1 - R / d); sy += y * (1 - R / d); base.style.left = sx + 'px'; base.style.top = sy + 'px'; x = e.clientX - sx; y = e.clientY - sy; }
+    const k = Math.min(1, R / (Math.hypot(x, y) || 1)); x *= k; y *= k; knob(x, y, true); const m = Math.hypot(x, y), v = m < 4 ? 0 : Math.min(1, m / (R * (1 - sens * .75))); touch.mx = m ? x / m * v : 0; touch.my = m ? y / m * v : 0; }
+  addEventListener('pointermove', e => { if (e.pointerId === sid) steer(e); });
   const up = e => { if (e.pointerId === sid) { sid = null; touch.mx = touch.my = 0; knob(0, 0, false); } };
   addEventListener('pointerup', up); addEventListener('pointercancel', up);
   for (const b of pad.querySelectorAll('[data-a]')) {
@@ -41,6 +43,8 @@ export function createInput(stage, pad) {
   function keys(k) { const h = l => l.some(c => held.has(c)), d = l => l.some(c => edge.has(c)); return { mx: h(k.right) - h(k.left), my: h(k.down) - h(k.up), dash: d(k.dash), turn: d(k.turn), focus: h(k.focus) }; }
   let pads = 0; const count = () => (navigator.getGamepads ? [...navigator.getGamepads()] : []).filter(g => g && g.connected).length;
   return {
+    // size: Radius in Pixeln, sens 0..1, fix: Stick bleibt an seinem Platz
+    setup(size, s, fix) { R = size; sens = s; fixed = fix; const r = document.documentElement.style; r.setProperty('--stick', size * 2 + 16 + 'px'); },
     set active(v) { on = v; clear(); },
     // Kurzer Druck gilt fuer genau einen Rechenschritt
     read(n) {

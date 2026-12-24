@@ -36,6 +36,13 @@ export function sfx(e) {
     case 'sweep': hiss(t, .3, .45, 900, 1.2, 'bandpass', 5200); tone(330, t, .3, .2, 'triangle', 990); break;
     case 'guard': tone(420, t, .25, .07, 'sine', 700); break;
     case 'hunt': tone(700, t, .12, .13, 'triangle'); tone(520, t + .15, .18, .13, 'triangle'); break;
+    case 'bolt': tone(1180, t, .09, .1, 'triangle', 620); break;
+    case 'fill': [69, 74, 81].forEach((n, i) => tone(hz(n), t + i * .05, .25, .12)); break;
+    case 'fly': [81, 86, 90].forEach((n, i) => tone(hz(n), t + i * .07, .4, .1, 'sine')); break;
+    case 'bridge': for (let i = 0; i < 6; i++) tone(180 + i * 45, t + .3 + i * .13, .1, .16, 'triangle', 90 + i * 20); break;
+    case 'lock': tone(140, t, .35, .3, 'triangle', 60); hiss(t, .2, .3, 600); break;
+    case 'wave': tone(hz(57), t, .3, .16); tone(hz(64), t + .12, .3, .16); break;
+    case 'roof': [62, 66, 69, 74].forEach((n, i) => tone(hz(n + shift), t + i * .1, .9, .16)); break;
     case 'zone': tone(240, t, .5, .16, 'sawtooth', 90); break;
     case 'boom': tone(80, t, .5, .6, 'sine', 28); hiss(t, .4, .5, 2500, .6, 'lowpass', 150); break;
     case 'roar': tone(70, t, .9, .4, 'sawtooth', 38); hiss(t, .8, .3, 500, 1, 'bandpass', 200); break;

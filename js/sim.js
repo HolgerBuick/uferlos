@@ -10,7 +10,7 @@ export const CFG = {
   playerR: .3, speed: 4.3, hp: 5, reach: 1.5, turnCd: .16,
   dashV: 15, dashT: .16, dashCd: .7, novaCd: 3.5, novaR: 2.1,
   slowWorld: .2, slowPlayer: .55, drain: .2, regen: .035, killEnergy: .07,
-  hold: 4, reviveT: 2, sweepR: 2.3, sweepCd: 2.5, idle: 5.5,
+  hold: 4, reviveT: 2, sweepR: 2.3, sweepCd: 2.5, idle: 7,
 };
 export const FOES = {
   drone:    { r: .28, hp: .1,  v: 2.2,  pts: 10 },
@@ -74,7 +74,7 @@ export function trace(map, flip = -1, block = null) {
     for (;;) {
       x += DX[d]; y += DY[d];
       const i = y * w + x, cell = x >= 0 && y >= 0 && x < w && y < h ? cells[i] : null;
-      if (!cell || cell.t === '#' || cell.t === 'e' || cell.t === 'r') {
+      if (!cell || '#erg'.includes(cell.t)) {
         segs.push([x0 + .5, y0 + .5, x + .5 - DX[d] * .5, y + .5 - DY[d] * .5, c]);
         if (cell) hits[i] = (hits[i] || 0) | c;
         break;
@@ -110,11 +110,11 @@ export function solve(map) {
 }
 
 /* ---------- Zustand ---------- */
-function rnd(s) { let t = s.rng = s.rng + 0x6D2B79F5 | 0; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+export function rnd(s) { let t = s.rng = s.rng + 0x6D2B79F5 | 0; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }
 
 export function create(level, { players = 1, seed = 1, hp, score = 0, perks = {}, diff = 1 } = {}) {
   const map = parse(level.map), mod = modsOf(perks), df = DIFF[diff], maxHp = CFG.hp + df.hp + (perks.heart || 0), s = {
-    map, world: level.world || 0, rng: seed | 0, t: 0, foes: level.foes || {}, iv: (level.iv || 4) * df.iv, df, haz: 6, sweepT: -9, cap: level.cap || 6, hold: (level.hold || CFG.hold) * mod.hold, mod, drops: [], zones: [],
+    map, world: level.world || 0, rng: seed | 0, t: 0, foes: level.foes || {}, iv: (level.iv || 4) * df.iv * 1.25, df, haz: 6, sweepT: -9, cap: Math.max(2, Math.round((level.cap || 6) * .7)), hold: (level.hold || CFG.hold) * mod.hold, mod, drops: [], zones: [],
     boss: level.boss ? { name: level.boss.name, hp: level.boss.hp, max: level.boss.hp, x: map.w / 2, cd: 4, n: 0, kind: level.boss.kind ?? level.world ?? 0, flash: 0, turns: level.turns || 2 } : null,
     players: [], enemies: [], shots: [], spawns: [], nextId: 1, wave: level.delay ?? 3.5,
     charge: 0, surged: false, energy: 1, focus: false, score, combo: 0, comboT: 0, hits: 0, turns: 0, kills: 0, status: 'play', events: [], light: null,
@@ -126,9 +126,9 @@ export function create(level, { players = 1, seed = 1, hp, score = 0, perks = {}
   s.light = trace(map);
   return s;
 }
-export function solid(map, x, y) { x = Math.floor(x); y = Math.floor(y); return x < 0 || y < 0 || x >= map.w || y >= map.h || map.cells[y * map.w + x].t !== '.'; }
+export function solid(map, x, y) { x = Math.floor(x); y = Math.floor(y); return x < 0 || y < 0 || x >= map.w || y >= map.h || !(map.cells[y * map.w + x].t === '.' || map.cells[y * map.w + x].open); }
 
-function collide(map, o, r) {
+export function collide(map, o, r) {
   const cx = Math.floor(o.x), cy = Math.floor(o.y); let hit = false;
   for (let y = cy - 1; y <= cy + 1; y++) for (let x = cx - 1; x <= cx + 1; x++) {
     if (!solid(map, x, y)) continue;
@@ -143,19 +143,19 @@ function collide(map, o, r) {
   }
   return hit;
 }
-function move(map, o, r, dx, dy) {                               // in kleinen Schritten, damit schnelle Dinge nicht durch Waende springen
+export function move(map, o, r, dx, dy) {                               // in kleinen Schritten, damit schnelle Dinge nicht durch Waende springen
   const n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / .2)); let hit = false;
   for (let i = 0; i < n; i++) { o.x += dx / n; o.y += dy / n; hit = collide(map, o, r) || hit; }
   return hit;
 }
-function flow(map, targets, bad = null) {                                    // Abstand jeder Bodenzelle zum naechsten Ziel
+export function flow(map, targets, bad = null) {                                    // Abstand jeder Bodenzelle zum naechsten Ziel
   const dist = new Int16Array(map.w * map.h).fill(9999), q = [];
   for (const i of targets) { dist[i] = 0; q.push(i); }
   for (let k = 0; k < q.length; k++) { const i = q[k], x = i % map.w, y = i / map.w | 0;
     for (let d = 0; d < 4; d++) { const a = x + DX[d], b = y + DY[d], j = b * map.w + a; if (!solid(map, a, b) && !(bad && bad[j]) && dist[j] > dist[i] + 1) { dist[j] = dist[i] + 1; q.push(j); } } }
   return dist;
 }
-function steer(map, dist, e) {                                   // Richtung zur Nachbarzelle, die dem Ziel am naechsten ist
+export function steer(map, dist, e) {                                   // Richtung zur Nachbarzelle, die dem Ziel am naechsten ist
   const cx = Math.floor(e.x), cy = Math.floor(e.y); let best = dist[cy * map.w + cx], bx = cx, by = cy;
   for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) {
     if (!x && !y || solid(map, cx + x, cy + y)) continue;
@@ -164,16 +164,16 @@ function steer(map, dist, e) {                                   // Richtung zur
   }
   return norm(bx + .5 - e.x, by + .5 - e.y);
 }
-function norm(x, y) { const d = Math.hypot(x, y) || 1; return [x / d, y / d]; }
-function sight(map, a, b) { const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / .2); for (let i = 1; i < n; i++) if (solid(map, a.x + (b.x - a.x) * i / n, a.y + (b.y - a.y) * i / n)) return false; return true; }
+export function norm(x, y) { const d = Math.hypot(x, y) || 1; return [x / d, y / d]; }
+export function sight(map, a, b) { const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / .2); for (let i = 1; i < n; i++) if (solid(map, a.x + (b.x - a.x) * i / n, a.y + (b.y - a.y) * i / n)) return false; return true; }
 export function segDist(px, py, g) {
   const dx = g[2] - g[0], dy = g[3] - g[1], l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((px - g[0]) * dx + (py - g[1]) * dy) / l)) : 0;
   return Math.hypot(px - g[0] - dx * t, py - g[1] - dy * t);
 }
-const inBeam = (s, x, y, r) => s.light.segs.some(g => segDist(x, y, g) < r);
+export const inBeam = (s, x, y, r) => s.light.segs.some(g => segDist(x, y, g) < r);
 
 // Zellen, durch die gerade Licht laeuft
-function litCells(s) { const m = s.map, c = new Uint8Array(m.w * m.h); for (const g of s.light.segs) { const n = Math.ceil(Math.hypot(g[2] - g[0], g[3] - g[1]) * 2); for (let i = 0; i <= n; i++) { const x = Math.floor(g[0] + (g[2] - g[0]) * i / n), y = Math.floor(g[1] + (g[3] - g[1]) * i / n); if (x >= 0 && y >= 0 && x < m.w && y < m.h) c[y * m.w + x] = 1; } } return c; }
+export function litCells(s) { const m = s.map, c = new Uint8Array(m.w * m.h); for (const g of s.light.segs) { const n = Math.ceil(Math.hypot(g[2] - g[0], g[3] - g[1]) * 2); for (let i = 0; i <= n; i++) { const x = Math.floor(g[0] + (g[2] - g[0]) * i / n), y = Math.floor(g[1] + (g[3] - g[1]) * i / n); if (x >= 0 && y >= 0 && x < m.w && y < m.h) c[y * m.w + x] = 1; } } return c; }
 function darkLine(s, a, b) { const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / .25); for (let i = 1; i <= n; i++) if (inBeam(s, a.x + (b.x - a.x) * i / n, a.y + (b.y - a.y) * i / n, .3)) return false; return true; }
 // Dreht der Spieler einen beleuchteten Spiegel, schwingt der Strahl herum und trifft alles in der Naehe
 function sweep(s, i) {
@@ -276,7 +276,7 @@ export function step(s, inputs, dt = STEP) {
       p.dash -= pd; p.vx = p.fx * CFG.dashV; p.vy = p.fy * CFG.dashV; p.inv = Math.max(p.inv, .12);
       if (p.novaCd <= 0 && inBeam(s, p.x, p.y, .3)) p.lit = true;
       if (p.dash <= 0) { p.vx = p.fx * s.mod.speed; p.vy = p.fy * s.mod.speed; }
-    } else { const k = 1 - Math.exp(-(s.world === 1 ? 5 : 14) * pd); p.vx += (mx * s.mod.speed - p.vx) * k; p.vy += (my * s.mod.speed - p.vy) * k; }
+    } else { const k = 1 - Math.exp(-(s.world === 1 ? 9 : 40) * pd); p.vx += (mx * s.mod.speed - p.vx) * k; p.vy += (my * s.mod.speed - p.vy) * k; }
     move(map, p, CFG.playerR, p.vx * pd, p.vy * pd);
     if (p.lit && p.dash <= 0) nova(s, p);
     p.near = -1; let bd = s.mod.reach;
@@ -343,7 +343,7 @@ export function step(s, inputs, dt = STEP) {
     }
     for (const o of s.enemies) if (o !== e) { const dx = e.x - o.x, dy = e.y - o.y, d = Math.hypot(dx, dy), m = F.r + FOES[o.t].r; if (d < m && d > 1e-4) { vx += dx / d * .9; vy += dy / d * .9; } }
     // Vor dem Licht zoegern sie, laden einen Schutz auf und brechen dann durch
-    if ((vx || vy) && e.t !== 'brute' && e.m !== 'ram' && e.guard <= 0 && !inBeam(s, e.x, e.y, F.r + .08)) { const l = Math.hypot(vx, vy); if (inBeam(s, e.x + vx / l * .3, e.y + vy / l * .3, F.r + .1)) { vx = vy = 0; e.wait += wd; if (e.wait > 1.5) { e.wait = 0; e.guard = 1.25; s.events.push({ k: 'guard', x: e.x, y: e.y }); } } }
+    if ((vx || vy) && e.t !== 'brute' && e.m !== 'ram' && e.guard <= 0 && !inBeam(s, e.x, e.y, F.r + .08)) { const l = Math.hypot(vx, vy); if (inBeam(s, e.x + vx / l * .3, e.y + vy / l * .3, F.r + .1)) { vx = vy = 0; } }
     if (e.m !== 'ram') move(map, e, F.r, vx * F.v * s.df.v * wd, vy * F.v * s.df.v * wd);
     if (vx || vy) { e.dx = e.m === 'wind' ? e.dx : vx; e.dy = e.m === 'wind' ? e.dy : vy; }
     e.burn = e.guard <= 0 && inBeam(s, e.x, e.y, F.r + .08);

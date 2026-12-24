@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <title>Lichtbruch</title>
-<meta name="claude:search" content="Lichtbruch ist ein 3D-Spiel mit Logik und Action für Handy und PC. Man dreht Spiegel, lenkt Lichtstrahlen auf Kristalle und wehrt mit denselben Strahlen Drohnen ab; Zeitlupe hilft beim Denken. 24 Level in vier Welten mit Bosskämpfen, Endlosmodus mit Upgrades, Tagesraum und Koop zu zweit, in steinernen Arenen mit goldenem und blauem Licht. Spiegelrätsel, Laser-Puzzle, Arena-Spiel.">
-<meta name="description" content="Dreh Spiegel, lenk das Licht, überleb den Schwarm. 3D-Spiel mit Logik und Action für Handy und PC.">
+<meta name="claude:search" content="Lichtbruch ist ein 3D-Spiel mit Logik und Action für Handy und PC. Man läuft über die Dächer einer dunklen Stadt auf mehreren Ebenen, dreht Spiegel, lenkt Lichtstrahlen auf Kristalle und besiegt Schattendrohnen auf eigenen Kampfdächern. Vier Stadtviertel mit 35 Dächern, Brücken und Treppen; dazu Arena mit 24 Leveln, Endlosmodus, Tagesraum und Koop. Spiegelrätsel, Laser-Puzzle, Abenteuer.">
+<meta name="description" content="Lauf über die Dächer einer dunklen Stadt, lenk das Licht mit Spiegeln und mach jedes Fenster wieder hell. 3D-Spiel für Handy und PC.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0c2a2e">
 <meta property="og:title" content="Lichtbruch">
-<meta property="og:description" content="Dreh Spiegel, lenk das Licht, überleb den Schwarm.">
+<meta property="og:description" content="Lauf über die Dächer einer dunklen Stadt, lenk das Licht und mach jedes Fenster wieder hell.">
 <meta property="og:image" content="https://holgerbuick.github.io/3d-game/icons/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -29,13 +29,14 @@
   <div id="side"><b id="score">0</b><span id="combo"></span></div>
   <button id="pause" class="round" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
   <div id="energy"><i></i><span>Fokus</span></div>
+  <div id="place"><b></b><span></span></div>
 </div>
 <div id="bossbar" hidden><span></span><div></div></div>
 <div id="call" aria-live="polite"></div>
 
 <div id="pad">
   <div id="stick"><i></i></div>
-  <button data-a="focus" class="act f"><svg viewBox="0 0 24 24"><path d="M7 3h10M7 21h10M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9s8 4 8 9"/></svg>Fokus</button>
+  <button data-a="focus" class="act f"><svg viewBox="0 0 24 24"><path d="M7 3h10M7 21h10M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9s8 4 8 9"/></svg><span>Fokus</span></button>
   <button data-a="dash" class="act d"><svg viewBox="0 0 24 24"><path d="M4 6l6 6-6 6M12 6l6 6-6 6"/></svg>Sprint</button>
   <button data-a="turn" class="act t"><svg viewBox="0 0 24 24"><path d="M19 8a8 8 0 1 0 1 6M20 3v5h-5"/></svg>Drehen</button>
 </div>
@@ -43,19 +44,19 @@
 <section id="title" class="screen">
   <div class="poster">
     <h1>Lichtbruch</h1>
-    <p>Dreh die Spiegel. Lenk das Licht auf die Kristalle. Alles, was dich jagt, verbrennt darin.</p>
+    <p>Die Stadt ist dunkel. Lauf über die Dächer, lenk das Licht und mach jedes Fenster wieder hell.</p>
     <nav>
       <button id="play" class="main">Spielen</button>
-      <button id="toLevels">Level wählen</button>
-      <button id="endless">Endlosmodus</button>
-      <button id="daily">Tagesraum</button>
-      <button id="coop">Zu zweit</button>
+      <button id="toCity">Stadtviertel</button>
+      <button id="toLevels">Arena</button>
     </nav>
     <div class="small"><button id="help">Anleitung</button><button id="install">Installieren</button><button id="share">Teilen</button><button id="toSkins">Figuren</button><button id="toSet">Einstellungen</button></div>
   </div>
 </section>
 
-<section id="levels" class="screen sheet"><div class="panel"><h2>Level</h2><div id="grid"></div><button class="back">Zurück</button></div></section>
+<section id="cityp" class="screen sheet"><div class="panel"><h2>Stadtviertel</h2><div id="quarters"></div><button class="back">Zurück</button></div></section>
+
+<section id="levels" class="screen sheet"><div class="panel"><h2>Arena</h2><p class="note">Schnelle Runden in einem einzigen Raum: Rätsel und Schwarm zugleich. Für alle, die es eng und hektisch mögen.</p><div id="modes"><button id="endless">Endlosmodus</button><button id="daily">Tagesraum</button><button id="coop">Zu zweit</button></div><div id="grid"></div><button class="back">Zurück</button></div></section>
 
 <section id="skins" class="screen"><div class="dock"><h2 id="sname"></h2><p id="sinfo"></p><div id="skinrow"></div><button class="back main">Fertig</button></div></section>
 
@@ -64,6 +65,10 @@
   <p class="note" id="diffNote"></p>
   <label class="row"><span>Musik</span><input id="setMusic" type="range" min="0" max="1" step="0.05"></label>
   <label class="row"><span>Geräusche</span><input id="setFx" type="range" min="0" max="1" step="0.05"></label>
+  <div class="row"><span>Stick</span><div class="seg" id="setStick"></div></div>
+  <label class="row"><span>Stick-Größe</span><input id="setSize" type="range" min="28" max="80" step="2"></label>
+  <label class="row"><span>Stick-Empfindlichkeit</span><input id="setSens" type="range" min="0" max="1" step="0.05"></label>
+  <label class="row"><span>Größe der Tasten</span><input id="setBtn" type="range" min="0.75" max="1.35" step="0.05"></label>
   <div class="row"><span>Grafik</span><div class="seg" id="setGfx"></div></div>
   <label class="row"><span>Bild wackelt bei Treffern</span><input id="setShake" type="checkbox"></label>
   <label class="row"><span>Tasten links, Stick rechts</span><input id="setLeft" type="checkbox"></label>
@@ -72,10 +77,21 @@
 
 <section id="howto" class="screen sheet"><div class="panel text">
   <h2>Anleitung</h2>
-  <p><b>Ziel:</b> Bring alle Kristalle gleichzeitig zum Leuchten und halte das Licht, bis der Balken oben voll ist. Beim ersten Leuchten wacht der Schwarm auf.</p>
+  <p><b>Ziel:</b> Mach die Stadt Dach für Dach wieder hell. Der goldene Pfeil an deiner Figur zeigt immer zum nächsten Dach.</p>
+  <ul>
+    <li><b>Rätseldächer</b> sind ruhig, hier greift dich niemand an. Dreh die Spiegel, bis das Licht alle Kristalle trifft. Gestrichelt siehst du vorher, wohin es nach der Drehung geht.</li>
+    <li><b>Kampfdächer</b> schließen sich, bis alle Wellen besiegt sind. Deine Laterne schießt von selbst auf Gegner in der Nähe.</li>
+    <li><b>Laterne laden:</b> Lauf durch einen Lichtstrahl, dann ist sie sofort voll. In Bewegung lädt sie langsam nach, im Stehen nicht.</li>
+    <li><b>Angriffe</b> kündigen sich immer mit einem roten Streifen oder Kreis an. Geh zur Seite oder sprinte. Bloße Berührung schadet nicht.</li>
+    <li><b>Licht</b> hält Gegner auf: Freiwillig geht keiner hinein, und wer hineingerät, verbrennt.</li>
+    <li><b>Gärten</b> sind Abstecher. Dort und auf manchen Dächern schweben Glühwürmchen, sammle sie alle.</li>
+    <li><b>Wer fällt,</b> steht am letzten hellen Dach wieder auf. Verloren geht nichts.</li>
+  </ul>
+  <h3>Arena</h3>
+  <p>Hier gelten andere Regeln: Rätsel und Kampf in einem Raum. Bring alle Kristalle gleichzeitig zum Leuchten und halte das Licht, bis der Balken oben voll ist.</p>
   <ul>
     <li><b>Drehen</b> kippt den markierten Spiegel neben dir. Ist er beleuchtet, schwingt der Strahl herum und trifft alles in der Nähe. Das ist deine wichtigste Waffe.</li>
-    <li><b>Der Strahl</b> verbrennt Gegner, dir schadet er nicht. Sie wissen das: Sie laufen außen herum oder laden einen blauen Schutz auf und brechen durch.</li>
+    <li><b>Der Strahl</b> verbrennt Gegner, dir schadet er nicht. Sie wissen das und laufen außen herum.</li>
     <li><b>Bleib in Bewegung.</b> Wer lange an einer Stelle steht, wird beschossen, und mit der Zeit kommen immer mehr Gegner.</li>
     <li><b>Sprint</b> macht dich kurz unverwundbar und stößt Gegner weg, am besten ins Licht. Sprintest du durch einen Strahl, löst du eine Lichtwelle aus (lädt nach, wenn deine Laterne leuchtet).</li>
     <li><b>Fokus</b> halten: Zeitlupe, der ganze Raum im Blick, und gestrichelt siehst du, wohin das Licht nach der Drehung ginge. Abschüsse laden ihn auf.</li>
@@ -93,7 +109,7 @@
   <h3>Steuerung</h3>
   <ul>
     <li><b>Handy:</b> links wischen zum Laufen, rechts die drei Tasten.</li>
-    <li><b>PC:</b> WASD oder Pfeile, <kbd>E</kbd> oder Linksklick dreht, <kbd>Leertaste</kbd> oder Rechtsklick sprintet, <kbd>Q</kbd> hält den Fokus, <kbd>Esc</kbd> Pause.</li>
+    <li><b>PC:</b> WASD oder Pfeile, <kbd>E</kbd> oder Linksklick dreht, <kbd>Leertaste</kbd> oder Rechtsklick sprintet, <kbd>Q</kbd> halten zeigt das ganze Dach (in der Arena: Zeitlupe), <kbd>Esc</kbd> Pause.</li>
     <li><b>Zu zweit, Spieler 2:</b> Pfeile, <kbd>Enter</kbd> dreht, rechte <kbd>Umschalt</kbd> sprintet, <kbd>-</kbd> Fokus. Oder ein Gamepad.</li>
   </ul>
   <button class="back">Zurück</button>

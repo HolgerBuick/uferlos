@@ -1,17 +1,16 @@
 # Lichtbruch
 
-3D-Spiel für Handy und PC, das Logik und Action verbindet: Spiegel drehen, Lichtstrahlen auf Kristalle lenken und mit denselben Strahlen den Schwarm verbrennen, der dich jagt.
+3D-Spiel für Handy und PC: Lauf über die Dächer einer dunklen Stadt, lenk mit Spiegeln das Licht und mach jedes Fenster wieder hell.
 
-**Adresse (sobald GitHub Pages eingeschaltet ist):** https://holgerbuick.github.io/3d-game/
+**Adresse:** https://holgerbuick.github.io/3d-game/
 
 ## Spielen
-- 24 Level in vier Welten, jede endet mit einem Boss.
-- Endlosmodus mit immer neuen, garantiert lösbaren Räumen: nach jedem Raum ein Upgrade, jeder fünfte Raum ein Boss.
-- Tagesraum: für alle derselbe Lauf, wechselt um Mitternacht.
+- **Stadt:** vier Viertel mit 35 Dächern auf verschiedenen Höhen, verbunden durch Brücken und Treppen. Rätseldächer sind friedlich, Kampfdächer haben feste Wellen, am Ende steht ein Turm. Gelöste Dächer werden gespeichert.
+- **Arena:** 24 Level mit Bossen, Endlosmodus mit Upgrades, Tagesraum (für alle gleich, wechselt um Mitternacht).
 - Drei Schwierigkeitsgrade, acht Figuren zum Freischalten (Sterne sammeln), Einstellungen für Ton, Grafik und Linkshänder.
 - Zu zweit an einem Gerät (Tastatur und/oder Gamepad).
-- **Handy:** links wischen zum Laufen, rechts *Drehen*, *Sprint*, *Fokus*.
-- **PC:** WASD/Pfeile, `E` oder Linksklick dreht, `Leertaste` oder Rechtsklick sprintet, `Q` hält den Fokus (Zeitlupe mit Vorschau), `Esc` Pause.
+- **Handy:** links wischen zum Laufen, rechts *Drehen*, *Sprint*, *Überblick*. Stick und Tasten sind einstellbar.
+- **PC:** WASD/Pfeile, `E` oder Linksklick dreht, `Leertaste` oder Rechtsklick sprintet, `Q` zeigt das ganze Dach (in der Arena: Zeitlupe mit Vorschau), `Esc` Pause.
 
 ## Installieren, Teilen, Updates
 - **Installieren:** im Titelbild auf *Installieren*. Android, Chrome und Edge installieren direkt, iPhone/iPad über *Teilen → Zum Home-Bildschirm*. Danach eigenes Symbol, Vollbild, läuft offline.
@@ -20,7 +19,7 @@
 
 ## Etwas ändern
 1. Dateien bearbeiten (kein Build-Schritt nötig). Lokal starten: `python3 -m http.server`, dann http://localhost:8000
-2. `node tools/test.mjs` prüft alle Karten, spielt sie mit einem Bot durch, testet den Rechenkern und stellt sicher, dass ein „Faulpelz“, der nur in einer Ecke steht, überall verliert.
+2. `node tools/test.mjs` prüft die Arena, spielt sie mit einem Bot durch, testet den Rechenkern und stellt sicher, dass ein „Faulpelz“, der nur in einer Ecke steht, überall verliert. `node tools/testcity.mjs` prüft genauso die Stadt, `node tools/bakecity.mjs` baut sie neu (Bauplan steht oben in der Datei).
 3. `node tools/stamp.mjs` **vor jedem Commit**: trägt eine neue Prüfsumme in `sw.js` ein. Ohne sie bekommen installierte Apps das Update nicht.
 
 ## Dateien

@@ -14,8 +14,9 @@ function attempt(R, o) {
   }
   // Spiegel bevorzugt auf Zeilen/Spalten, in denen schon etwas steht: so entstehen lange, verzweigte Wege
   const lines = []; g.forEach((r, y) => r.forEach((c, x) => '><RL'.includes(c) ? lines.push([-1, y]) : '^vUD'.includes(c) && lines.push([x, -1])));
+  const G = o.gap || 1, crowded = (x, y) => { for (let b = -G; b <= G; b++) for (let a = -G; a <= G; a++) if ((a || b) && '/\\xXfF12'.includes(g[y + b]?.[x + a] || '#')) return true; return false; };
   const put = chars => { for (let k = 0; k < 60; k++) { let [x, y] = free(); if (lines.length && R() < .92) { const l = lines[int(lines.length)]; if (l[0] >= 0) x = l[0]; else y = l[1]; }
-    if (g[y][x] !== '.' || [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].some(([a, b]) => '/\\xXfF12'.includes(g[y + b][x + a]))) continue;
+    if (g[y][x] !== '.' || crowded(x, y)) continue;
     g[y][x] = chars[int(2)]; lines.push([x, -1], [-1, y]); return true; } return false; };
   if (o.portal && !(put('11') && put('11'))) return null;
   for (let k = 0; k < (o.split || 0); k++) if (!put('xX')) return null;
