@@ -4,8 +4,8 @@ export function toast(t, ms = 3200) { const e = $('toast'); e.textContent = t; e
 
 const framed = (() => { try { return self !== top; } catch { return true; } })();
 const link = () => location.origin + location.pathname.replace(/index\.html$/, '');
-export async function share(text) {
-  const data = { title: 'Lichtbruch', text, url: link() };
+export async function share(text, url = link()) {
+  const data = { title: 'Lichtbruch', text, url };
   if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { await navigator.share(data); return; } catch (e) { if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(text + ' ' + data.url); toast('Link kopiert. Jetzt nur noch einfügen und verschicken.'); } catch { toast(data.url, 9000); }
 }

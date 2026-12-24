@@ -21,7 +21,7 @@
 </head>
 <body data-screen="title">
 <canvas id="view" aria-label="Spielfeld"></canvas>
-<div id="veil"></div><div id="pops"></div>
+<div id="veil"></div><div id="pops"></div><div id="tags"></div>
 
 <div id="hud">
   <div id="life"></div>
@@ -47,6 +47,7 @@
     <p>Die Stadt ist dunkel. Lauf über die Dächer, lenk das Licht und mach jedes Fenster wieder hell.</p>
     <nav>
       <button id="play" class="main">Spielen</button>
+      <button id="toOnline">Zusammen online</button>
       <button id="toCity">Stadtviertel</button>
       <button id="toLevels">Arena</button>
     </nav>
@@ -55,6 +56,15 @@
 </section>
 
 <section id="cityp" class="screen sheet"><div class="panel"><h2>Stadtviertel</h2><div id="quarters"></div><button class="back">Zurück</button></div></section>
+
+<section id="online" class="screen sheet"><div class="panel mid"><h2>Zusammen online</h2>
+  <p>Bis zu vier Spieler machen dieselbe Stadt hell. Wer fällt, steht wieder auf, wenn jemand kurz daneben bleibt.</p>
+  <button id="openRoom" class="main">Raum öffnen</button>
+  <form id="joinForm"><label for="code">Oder mit Code beitreten</label><div class="row"><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD"><button>Beitreten</button></div></form>
+  <p id="netmsg" role="status"></p>
+  <p class="note">Beim Spielen läuft die Verbindung über den Spielserver. Gespeichert wird dort nichts. Der Raum lebt, solange der Gastgeber spielt.</p>
+  <button class="back">Zurück</button>
+</div></section>
 
 <section id="levels" class="screen sheet"><div class="panel"><h2>Arena</h2><p class="note">Schnelle Runden in einem einzigen Raum: Rätsel und Schwarm zugleich. Für alle, die es eng und hektisch mögen.</p><div id="modes"><button id="endless">Endlosmodus</button><button id="daily">Tagesraum</button><button id="coop">Zu zweit</button></div><div id="grid"></div><button class="back">Zurück</button></div></section>
 
@@ -87,6 +97,8 @@
     <li><b>Gärten</b> sind Abstecher. Dort und auf manchen Dächern schweben Glühwürmchen, sammle sie alle.</li>
     <li><b>Wer fällt,</b> steht am letzten hellen Dach wieder auf. Verloren geht nichts.</li>
   </ul>
+  <h3>Zusammen online</h3>
+  <p>Einer öffnet einen Raum und schickt den Link oder den Code weiter. Gespielt wird das Viertel des Gastgebers, dort wird auch gespeichert. Beginnt ein Kampf, sind alle sofort dabei, und es kommen mehr Gegner.</p>
   <h3>Arena</h3>
   <p>Hier gelten andere Regeln: Rätsel und Kampf in einem Raum. Bring alle Kristalle gleichzeitig zum Leuchten und halte das Licht, bis der Balken oben voll ist.</p>
   <ul>
@@ -119,7 +131,7 @@
 
 <section id="perk" class="screen sheet"><div class="panel wide"><h2>Wähle ein Upgrade</h2><p id="pinfo"></p><div id="cards"></div></div></section>
 
-<section id="paused" class="screen sheet"><div class="panel narrow"><h2>Pause</h2><button id="resume" class="main">Weiter</button><button id="hint">Tipp zeigen</button><button id="retry">Neu starten</button><button id="sound2">Ton an</button><button id="quit">Zum Menü</button></div></section>
+<section id="paused" class="screen sheet"><div class="panel narrow"><h2>Pause</h2><div id="roombox" hidden><p>Raum <b id="roomcode"></b></p><button id="invite">Mitspieler einladen</button></div><button id="resume" class="main">Weiter</button><button id="hint">Tipp zeigen</button><button id="retry">Neu starten</button><button id="sound2">Ton an</button><button id="quit">Zum Menü</button></div></section>
 
 <section id="over" class="screen sheet"><div class="panel narrow"><h2 id="oname"></h2><div id="stars"></div><p id="ostat"></p><button id="next" class="main"></button><button id="again">Nochmal</button><button id="share2">Ergebnis teilen</button><button id="quit2">Zum Menü</button></div></section>
 

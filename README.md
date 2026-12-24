@@ -12,6 +12,10 @@
 - **Handy:** links wischen zum Laufen, rechts *Drehen*, *Sprint*, *Überblick*. Stick und Tasten sind einstellbar.
 - **PC:** WASD/Pfeile, `E` oder Linksklick dreht, `Leertaste` oder Rechtsklick sprintet, `Q` zeigt das ganze Dach (in der Arena: Zeitlupe mit Vorschau), `Esc` Pause.
 
+## Zusammen online
+Bis zu vier Spieler in einer Stadt, per Link oder vierstelligem Code. Der Gastgeber rechnet (`js/net.js`), der Server reicht nur weiter (`server/relay.mjs`) und speichert nichts. Einrichten oder aktualisieren auf dem Server: `server/lichtbruch.sh`, der Befehl steht oben in der Datei. Der Server muss nur neu eingerichtet werden, wenn sich `relay.src.mjs` ändert; dann `relay.mjs` neu bündeln: `npx esbuild server/relay.src.mjs --bundle --platform=node --format=esm` (Kopfzeilen der alten Datei behalten). Prüfen: `node tools/testnet.mjs`.
+Ändern sich Nachrichten oder Karten, `PROTO` in `js/net.js` erhöhen.
+
 ## Installieren, Teilen, Updates
 - **Installieren:** im Titelbild auf *Installieren*. Android, Chrome und Edge installieren direkt, iPhone/iPad über *Teilen → Zum Home-Bildschirm*. Danach eigenes Symbol, Vollbild, läuft offline.
 - **Teilen:** öffnet auf dem Handy das Teilen-Menü, am PC wird der Link kopiert. Auch Ergebnisse lassen sich teilen.
