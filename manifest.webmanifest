@@ -1,2 +1,38 @@
-{ "name": "Lichtbruch", "short_name": "Lichtbruch", "lang": "de", "description": "Dreh Spiegel, lenk das Licht, überleb den Schwarm.", "id": "./", "start_url": "./", "scope": "./", "display": "fullscreen", "display_override": ["fullscreen", "standalone"], "orientation": "any", "background_color": "#0c2a2e", "theme_color": "#0c2a2e", "categories": ["games"],
-  "icons": [ { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }, { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" } ] }
+{
+ "name": "Uferlos",
+ "short_name": "Uferlos",
+ "lang": "de",
+ "description": "Zieh deine Schnur durchs Meer: Was du umschließt, wird zur Insel.",
+ "id": "./",
+ "start_url": "./",
+ "scope": "./",
+ "display": "fullscreen",
+ "display_override": [
+  "fullscreen",
+  "standalone"
+ ],
+ "orientation": "any",
+ "background_color": "#0f86c4",
+ "theme_color": "#0f86c4",
+ "categories": [
+  "games"
+ ],
+ "icons": [
+  {
+   "src": "icons/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icons/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icons/icon-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

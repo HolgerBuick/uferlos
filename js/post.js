@@ -8,10 +8,10 @@ export function createPost(gl) {
   const down = mat(`uniform sampler2D t;uniform vec2 p;uniform float cut;void main(){vec3 c=texture2D(t,v).rgb*4.;c+=texture2D(t,v+p).rgb+texture2D(t,v-p).rgb+texture2D(t,v+vec2(p.x,-p.y)).rgb+texture2D(t,v-vec2(p.x,-p.y)).rgb;c/=8.;float l=max(c.r,max(c.g,c.b));c*=cut>0.?smoothstep(cut,cut*2.2,l):1.;gl_FragColor=vec4(min(c,vec3(12.)),1.);}`, { t: null, p: new T.Vector2(), cut: 0 });
   const up = mat(`uniform sampler2D t;uniform vec2 p;void main(){vec3 c=texture2D(t,v+vec2(p.x*2.,0.)).rgb+texture2D(t,v-vec2(p.x*2.,0.)).rgb+texture2D(t,v+vec2(0.,p.y*2.)).rgb+texture2D(t,v-vec2(0.,p.y*2.)).rgb;c+=2.*(texture2D(t,v+p).rgb+texture2D(t,v-p).rgb+texture2D(t,v+vec2(p.x,-p.y)).rgb+texture2D(t,v-vec2(p.x,-p.y)).rgb);gl_FragColor=vec4(c/12.*.85,1.);}`, { t: null, p: new T.Vector2() }, { blending: T.AdditiveBlending, transparent: true });
   const mix = mat(`uniform sampler2D t,b;uniform float k,hit,slow;uniform vec3 tint;
-vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
-void main(){vec2 d=v-.5;float r=dot(d,d);vec2 o=d*r*(.012+hit*.09);vec3 c=vec3(texture2D(t,v+o).r,texture2D(t,v).g,texture2D(t,v-o).b)+texture2D(b,v).rgb*k;
-float g=dot(c,vec3(.3,.6,.1));c=mix(c,vec3(g)*vec3(.62,.95,1.2),slow*.45);c*=1.-r*1.05;c=aces(c*1.05*tint);c=mix(c*12.92,1.055*pow(max(c,1e-4),vec3(1./2.4))-.055,step(.0031308,c));
-c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5)-.5)/255.;gl_FragColor=vec4(c,1.);}`, { t: null, b: null, k: .55, hit: 0, slow: 0, tint: new T.Color(1, 1, 1) });
+vec3 aces(vec3 c){float x=min(c.r,min(c.g,c.b)),o=x<.08?x-6.25*x*x:.04;c-=o;float p=max(c.r,max(c.g,c.b));if(p<.76)return c;float d=.24,n=1.-d*d/(p+d-.76);c*=n/p;float g=1.-1./(.15*(p-n)+1.);return mix(c,vec3(n),g);}
+void main(){vec2 d=v-.5;float r=dot(d,d);vec2 o=d*r*(.001+hit*.05);vec3 c=vec3(texture2D(t,v+o).r,texture2D(t,v).g,texture2D(t,v-o).b)+texture2D(b,v).rgb*k;
+float g=dot(c,vec3(.3,.6,.1));c=mix(c,vec3(g)*vec3(.62,.95,1.2),slow*.45);c*=1.-r*.42;c=aces(c*tint);c=mix(c*12.92,1.055*pow(max(c,1e-4),vec3(1./2.4))-.055,step(.0031308,c));
+c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5)-.5)/255.;gl_FragColor=vec4(c,1.);}`, { t: null, b: null, k: .4, hit: 0, slow: 0, tint: new T.Color(1, 1, 1) });
   let main = null, chain = [], on = ok, W = 1, H = 1;
   const pass = (m, to) => { quad.material = m; gl.setRenderTarget(to); gl.render(sc, cam); };
   return {
@@ -21,7 +21,7 @@ c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5)-.5)/255.;gl_Fr
     render(scene, camera, fx) {
       if (!on || !main) { gl.setRenderTarget(null); gl.render(scene, camera); return; }
       gl.setRenderTarget(main); gl.render(scene, camera); const auto = gl.autoClear; gl.autoClear = false;
-      let src = main; chain.forEach((c, i) => { down.uniforms.t.value = src.texture; down.uniforms.p.value.set(1 / src.width, 1 / src.height); down.uniforms.cut.value = i ? 0 : .85; pass(down, c); src = c; });
+      let src = main; chain.forEach((c, i) => { down.uniforms.t.value = src.texture; down.uniforms.p.value.set(1 / src.width, 1 / src.height); down.uniforms.cut.value = i ? 0 : 1.05; pass(down, c); src = c; });
       for (let i = chain.length - 1; i > 0; i--) { up.uniforms.t.value = chain[i].texture; up.uniforms.p.value.set(1 / chain[i].width, 1 / chain[i].height); pass(up, chain[i - 1]); }
       const u = mix.uniforms; u.t.value = main.texture; u.b.value = chain[0].texture; u.hit.value = fx.hit; u.slow.value = fx.slow; pass(mix, null); gl.autoClear = auto;
     },

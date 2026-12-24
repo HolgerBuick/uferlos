@@ -2,17 +2,17 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<title>Lichtbruch</title>
-<meta name="claude:search" content="Lichtbruch ist ein 3D-Spiel mit Logik und Action für Handy und PC. Man läuft über die Dächer einer dunklen Stadt auf mehreren Ebenen, dreht Spiegel, lenkt Lichtstrahlen auf Kristalle und besiegt Schattendrohnen auf eigenen Kampfdächern. Vier Stadtviertel mit 35 Dächern, Brücken und Treppen; dazu Arena mit 24 Leveln, Endlosmodus, Tagesraum und Koop. Spiegelrätsel, Laser-Puzzle, Abenteuer.">
-<meta name="description" content="Lauf über die Dächer einer dunklen Stadt, lenk das Licht mit Spiegeln und mach jedes Fenster wieder hell. 3D-Spiel für Handy und PC.">
+<title>Uferlos</title>
+<meta name="claude:search" content="Uferlos ist ein 3D-Spiel für Handy und PC mit Köpfchen und Nervenkitzel. Ein kleiner Otter zieht eine Schnur durchs Meer; was er umschließt, wird zur Insel. 25 Meere in fünf Welten, Schatzpaare, Haie, Kraken, Endlosmodus und Tagesmeer.">
+<meta name="description" content="Zieh deine Schnur durchs Meer: Was du umschließt, wird zur Insel. 3D-Spiel für Handy und PC, mit einem Daumen spielbar.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#0c2a2e">
-<meta property="og:title" content="Lichtbruch">
-<meta property="og:description" content="Lauf über die Dächer einer dunklen Stadt, lenk das Licht und mach jedes Fenster wieder hell.">
+<meta name="theme-color" content="#0f86c4">
+<meta property="og:title" content="Uferlos">
+<meta property="og:description" content="Zieh deine Schnur durchs Meer: Was du umschließt, wird zur Insel.">
 <meta property="og:image" content="https://holgerbuick.github.io/3d-game/icons/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Lichtbruch">
+<meta name="apple-mobile-web-app-title" content="Uferlos">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
@@ -21,122 +21,32 @@
 </head>
 <body data-screen="title">
 <canvas id="view" aria-label="Spielfeld"></canvas>
-<div id="veil"></div><div id="pops"></div><div id="tags"></div>
-
+<div id="veil"></div><div id="pops"></div><div id="thumb"><i></i></div>
 <div id="hud">
-  <div id="life"></div>
-  <div id="goal"><div id="gems"></div><div id="bar"><i></i></div></div>
-  <div id="side"><b id="score">0</b><span id="combo"></span></div>
-  <button id="pause" class="round" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
-  <div id="energy"><i></i><span>Fokus</span></div>
-  <div id="place"><b></b><span></span></div>
+  <div id="left"><div id="hearts"></div><div id="pairs"></div></div>
+  <div id="bar"><i id="fill"></i><b id="pct">0 %</b></div>
+  <div id="right"><span id="score">0</span><button id="pausebtn" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8.5 6v12M15.5 6v12"/></svg></button></div>
+  <canvas id="mini" aria-hidden="true"></canvas>
 </div>
-<div id="bossbar" hidden><span></span><div></div></div>
-<div id="call" aria-live="polite"></div>
+<div id="banner"></div><div id="say" role="status"></div><div id="hand" hidden><i></i></div>
 
-<div id="pad">
-  <div id="stick"><i></i></div>
-  <button data-a="focus" class="act f"><svg viewBox="0 0 24 24"><path d="M7 3h10M7 21h10M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9s8 4 8 9"/></svg><span>Fokus</span></button>
-  <button data-a="dash" class="act d"><svg viewBox="0 0 24 24"><path d="M4 6l6 6-6 6M12 6l6 6-6 6"/></svg>Sprint</button>
-  <button data-a="turn" class="act t"><svg viewBox="0 0 24 24"><path d="M19 8a8 8 0 1 0 1 6M20 3v5h-5"/></svg>Drehen</button>
-</div>
-
-<section id="title" class="screen">
-  <div class="poster">
-    <h1>Lichtbruch</h1>
-    <p>Die Stadt ist dunkel. Lauf über die Dächer, lenk das Licht und mach jedes Fenster wieder hell.</p>
-    <nav>
-      <button id="play" class="main">Spielen</button>
-      <button id="toOnline">Zusammen online</button>
-      <button id="toCity">Stadtviertel</button>
-      <button id="toLevels">Arena</button>
-    </nav>
-    <div class="small"><button id="help">Anleitung</button><button id="install">Installieren</button><button id="share">Teilen</button><button id="toSkins">Figuren</button><button id="toSet">Einstellungen</button></div>
-  </div>
-</section>
-
-<section id="cityp" class="screen sheet"><div class="panel"><h2>Stadtviertel</h2><div id="quarters"></div><button class="back">Zurück</button></div></section>
-
-<section id="online" class="screen sheet"><div class="panel mid"><h2>Zusammen online</h2>
-  <p>Bis zu vier Spieler machen dieselbe Stadt hell. Wer fällt, steht wieder auf, wenn jemand kurz daneben bleibt.</p>
-  <button id="openRoom" class="main">Raum öffnen</button>
-  <form id="joinForm"><label for="code">Oder mit Code beitreten</label><div class="row"><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD"><button>Beitreten</button></div></form>
-  <p id="netmsg" role="status"></p>
-  <p class="note">Beim Spielen läuft die Verbindung über den Spielserver. Gespeichert wird dort nichts. Der Raum lebt, solange der Gastgeber spielt.</p>
-  <button class="back">Zurück</button>
-</div></section>
-
-<section id="levels" class="screen sheet"><div class="panel"><h2>Arena</h2><p class="note">Schnelle Runden in einem einzigen Raum: Rätsel und Schwarm zugleich. Für alle, die es eng und hektisch mögen.</p><div id="modes"><button id="endless">Endlosmodus</button><button id="daily">Tagesraum</button><button id="coop">Zu zweit</button></div><div id="grid"></div><button class="back">Zurück</button></div></section>
-
-<section id="skins" class="screen"><div class="dock"><h2 id="sname"></h2><p id="sinfo"></p><div id="skinrow"></div><button class="back main">Fertig</button></div></section>
-
-<section id="settings" class="screen sheet"><div class="panel mid"><h2>Einstellungen</h2>
-  <div class="row"><span>Schwierigkeit</span><div class="seg" id="setDiff"></div></div>
-  <p class="note" id="diffNote"></p>
-  <label class="row"><span>Musik</span><input id="setMusic" type="range" min="0" max="1" step="0.05"></label>
-  <label class="row"><span>Geräusche</span><input id="setFx" type="range" min="0" max="1" step="0.05"></label>
-  <div class="row"><span>Stick</span><div class="seg" id="setStick"></div></div>
-  <label class="row"><span>Stick-Größe</span><input id="setSize" type="range" min="28" max="80" step="2"></label>
-  <label class="row"><span>Stick-Empfindlichkeit</span><input id="setSens" type="range" min="0" max="1" step="0.05"></label>
-  <label class="row"><span>Größe der Tasten</span><input id="setBtn" type="range" min="0.75" max="1.35" step="0.05"></label>
-  <div class="row"><span>Grafik</span><div class="seg" id="setGfx"></div></div>
-  <label class="row"><span>Bild wackelt bei Treffern</span><input id="setShake" type="checkbox"></label>
-  <label class="row"><span>Tasten links, Stick rechts</span><input id="setLeft" type="checkbox"></label>
-  <button class="back main">Fertig</button>
-</div></section>
-
-<section id="howto" class="screen sheet"><div class="panel text">
-  <h2>Anleitung</h2>
-  <p><b>Ziel:</b> Mach die Stadt Dach für Dach wieder hell. Der goldene Pfeil an deiner Figur zeigt immer zum nächsten Dach.</p>
-  <ul>
-    <li><b>Rätseldächer</b> sind ruhig, hier greift dich niemand an. Dreh die Spiegel, bis das Licht alle Kristalle trifft. Gestrichelt siehst du vorher, wohin es nach der Drehung geht.</li>
-    <li><b>Kampfdächer</b> schließen sich, bis alle Wellen besiegt sind. Deine Laterne schießt von selbst auf Gegner in der Nähe.</li>
-    <li><b>Laterne laden:</b> Lauf durch einen Lichtstrahl, dann ist sie sofort voll. In Bewegung lädt sie langsam nach, im Stehen nicht.</li>
-    <li><b>Angriffe</b> kündigen sich immer mit einem roten Streifen oder Kreis an. Geh zur Seite oder sprinte. Bloße Berührung schadet nicht.</li>
-    <li><b>Licht</b> hält Gegner auf: Freiwillig geht keiner hinein, und wer hineingerät, verbrennt.</li>
-    <li><b>Gärten</b> sind Abstecher. Dort und auf manchen Dächern schweben Glühwürmchen, sammle sie alle.</li>
-    <li><b>Wer fällt,</b> steht am letzten hellen Dach wieder auf. Verloren geht nichts.</li>
-  </ul>
-  <h3>Zusammen online</h3>
-  <p>Einer öffnet einen Raum und schickt den Link oder den Code weiter. Gespielt wird das Viertel des Gastgebers, dort wird auch gespeichert. Beginnt ein Kampf, sind alle sofort dabei, und es kommen mehr Gegner.</p>
-  <h3>Arena</h3>
-  <p>Hier gelten andere Regeln: Rätsel und Kampf in einem Raum. Bring alle Kristalle gleichzeitig zum Leuchten und halte das Licht, bis der Balken oben voll ist.</p>
-  <ul>
-    <li><b>Drehen</b> kippt den markierten Spiegel neben dir. Ist er beleuchtet, schwingt der Strahl herum und trifft alles in der Nähe. Das ist deine wichtigste Waffe.</li>
-    <li><b>Der Strahl</b> verbrennt Gegner, dir schadet er nicht. Sie wissen das und laufen außen herum.</li>
-    <li><b>Bleib in Bewegung.</b> Wer lange an einer Stelle steht, wird beschossen, und mit der Zeit kommen immer mehr Gegner.</li>
-    <li><b>Sprint</b> macht dich kurz unverwundbar und stößt Gegner weg, am besten ins Licht. Sprintest du durch einen Strahl, löst du eine Lichtwelle aus (lädt nach, wenn deine Laterne leuchtet).</li>
-    <li><b>Fokus</b> halten: Zeitlupe, der ganze Raum im Blick, und gestrichelt siehst du, wohin das Licht nach der Drehung ginge. Abschüsse laden ihn auf.</li>
-  </ul>
-  <h3>Kristalle</h3>
-  <p>Kugel braucht goldenes Licht, Raute blaues, Stern beides zugleich. Fällt Licht in ein Portal, kommt es aus dem gleichfarbigen anderen in derselben Richtung heraus.</p>
-  <h3>Bosse</h3>
-  <p>Lade die Kristalle voll: Das Licht schlägt zurück und trifft den Boss. Danach verdreht er alle Spiegel. Verlass rote Flächen, bevor sie sich füllen, oder sprinte hindurch. Jeder Boss greift anders an.</p>
-  <h3>Welten</h3>
-  <p>Im Eispalast rutschst du. Im Glutwerk brechen Geysire aus, in der Sternwarte fegen Sternschnuppen über ganze Reihen. Beide treffen auch Gegner: Lock sie hinein.</p>
-  <h3>Endlosmodus und Tagesraum</h3>
-  <p>Nach jedem Raum wählst du ein Upgrade, jeder fünfte Raum ist ein Boss. Der Tagesraum ist für alle gleich und wechselt um Mitternacht.</p>
-  <h3>Gegner</h3>
-  <ul id="foelist"></ul>
-  <h3>Steuerung</h3>
-  <ul>
-    <li><b>Handy:</b> links wischen zum Laufen, rechts die drei Tasten.</li>
-    <li><b>PC:</b> WASD oder Pfeile, <kbd>E</kbd> oder Linksklick dreht, <kbd>Leertaste</kbd> oder Rechtsklick sprintet, <kbd>Q</kbd> halten zeigt das ganze Dach (in der Arena: Zeitlupe), <kbd>Esc</kbd> Pause.</li>
-    <li><b>Zu zweit, Spieler 2:</b> Pfeile, <kbd>Enter</kbd> dreht, rechte <kbd>Umschalt</kbd> sprintet, <kbd>-</kbd> Fokus. Oder ein Gamepad.</li>
-  </ul>
-  <button class="back">Zurück</button>
-</div></section>
-
-<section id="ready" class="screen"><div class="card"><h2 id="rname"></h2><p id="rtip"></p><button id="go" class="main">Los</button></div></section>
-
-<section id="perk" class="screen sheet"><div class="panel wide"><h2>Wähle ein Upgrade</h2><p id="pinfo"></p><div id="cards"></div></div></section>
-
-<section id="paused" class="screen sheet"><div class="panel narrow"><h2>Pause</h2><div id="roombox" hidden><p>Raum <b id="roomcode"></b></p><button id="invite">Mitspieler einladen</button></div><button id="resume" class="main">Weiter</button><button id="hint">Tipp zeigen</button><button id="retry">Neu starten</button><button id="sound2">Ton an</button><button id="quit">Zum Menü</button></div></section>
-
-<section id="over" class="screen sheet"><div class="panel narrow"><h2 id="oname"></h2><div id="stars"></div><p id="ostat"></p><button id="next" class="main"></button><button id="again">Nochmal</button><button id="share2">Ergebnis teilen</button><button id="quit2">Zum Menü</button></div></section>
-
+<main id="title" class="screen">
+  <h1>Uferlos</h1><p>Zieh deine Schnur durchs Meer. Was du umschließt, wird Insel.</p>
+  <button id="go" class="big">Spielen</button>
+  <nav><button id="tomap">Meere <em class="star"></em><span id="sum"></span></button><button id="toend">Endlos</button><button id="today">Tagesmeer</button></nav>
+  <nav class="low"><button id="gear">Einstellungen</button><button id="share">Teilen</button><button id="install">Installieren</button></nav>
+</main>
+<section id="map" class="screen"><header><button class="back" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Meere</h2><span><em class="star"></em><b id="all"></b></span></header><div id="sea"></div></section>
+<section id="opts" class="screen"><header><button class="back" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Einstellungen</h2><span></span></header>
+  <div class="rows">
+    <label>Musik<input type="range" id="music" max="100"></label><label>Geräusche<input type="range" id="fx" max="100"></label>
+    <div>Daumenweg<span id="reach" class="pick"><button data-v="0">kurz</button><button data-v="1">mittel</button><button data-v="2">lang</button></span></div>
+    <div>Grafik<span id="gfx" class="pick"><button data-v="auto">auto</button><button data-v="schnell">schnell</button><button data-v="mittel">mittel</button><button data-v="hoch">schön</button></span></div>
+    <div>Vibration<span id="buzz" class="pick"><button data-v="true">an</button><button data-v="false">aus</button></span></div>
+  </div></section>
+<section id="pause" class="screen card"><h2 id="pt"></h2><p id="pg"></p><button id="resume" class="big">Weiter</button><nav><button id="restart">Neu starten</button><button id="quit">Zum Menü</button></nav></section>
+<section id="end" class="screen card"><div id="three"></div><h2 id="head"></h2><ul id="facts"></ul><p id="note"></p><button id="next" class="big">Nächstes Meer</button><nav><button id="retry">Nochmal</button><button id="home">Menü</button></nav></section>
 <div id="toast" role="status"></div>
-<noscript>Für Lichtbruch muss JavaScript eingeschaltet sein.</noscript>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

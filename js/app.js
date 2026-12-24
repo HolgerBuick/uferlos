@@ -5,7 +5,7 @@ export function toast(t, ms = 3200) { const e = $('toast'); e.textContent = t; e
 const framed = (() => { try { return self !== top; } catch { return true; } })();
 const link = () => location.origin + location.pathname.replace(/index\.html$/, '');
 export async function share(text, url = link()) {
-  const data = { title: 'Lichtbruch', text, url };
+  const data = { title: 'Uferlos', text, url };
   if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { await navigator.share(data); return; } catch (e) { if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(text + ' ' + data.url); toast('Link kopiert. Jetzt nur noch einfügen und verschicken.'); } catch { toast(data.url, 9000); }
 }
@@ -14,15 +14,15 @@ export function setupApp() {
   const btn = $('install'), installed = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone; let ask = null, safe = true, ready = false;
   btn.hidden = $('share').hidden = framed; if (installed) btn.hidden = true;
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; });
-  addEventListener('appinstalled', () => { btn.hidden = true; toast('Installiert. Lichtbruch hat jetzt ein eigenes Symbol und läuft auch ohne Internet.'); });
+  addEventListener('appinstalled', () => { btn.hidden = true; toast('Installiert. Uferlos hat jetzt ein eigenes Symbol und läuft auch ohne Internet.'); });
   btn.onclick = async () => {
     if (ask) { ask.prompt(); await ask.userChoice.catch(() => {}); ask = null; return; }
     const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform);
     toast(ios ? 'In Safari: „Teilen“ antippen, dann „Zum Home-Bildschirm“.' : 'Im Browser-Menü „App installieren“ oder „Zum Startbildschirm hinzufügen“ wählen.', 8000);
   };
   // Neue Fassung: laedt im Hintergrund vollstaendig, wird dann im Menue uebernommen, nie mitten im Spiel
-  const apply = () => { if (ready && safe) { ready = false; try { sessionStorage.setItem('lichtbruch-neu', '1'); } catch {} location.reload(); } };
-  try { if (sessionStorage.getItem('lichtbruch-neu')) { sessionStorage.removeItem('lichtbruch-neu'); toast('Lichtbruch wurde aktualisiert.'); } } catch {}
+  const apply = () => { if (ready && safe) { ready = false; try { sessionStorage.setItem('uferlos-neu', '1'); } catch {} location.reload(); } };
+  try { if (sessionStorage.getItem('uferlos-neu')) { sessionStorage.removeItem('uferlos-neu'); toast('Uferlos wurde aktualisiert.'); } } catch {}
   if (!framed && 'serviceWorker' in navigator) {
     let had = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) { ready = true; apply(); } had = true; });

@@ -1,6 +1,6 @@
 // Alle Klaenge entstehen im Browser.
 let ac = null, out, music, filt, noise, muted = false, shift = 0, next = 0, heat = 0;
-const hz = n => 440 * 2 ** ((n - 69) / 12), SCALE = [0, 3, 5, 7, 10, 12, 15, 17];
+const hz = n => 440 * 2 ** ((n - 69) / 12);
 export function unlock() {
   if (ac) { if (ac.state === 'suspended') ac.resume().catch(() => {}); return; }
   try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
@@ -10,53 +10,41 @@ export function unlock() {
   noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; next = ac.currentTime + .1; ac.resume().catch(() => {});
 }
 export function world(root) { shift = root; }
-let wet, vol = { music: .45, fx: .8 }, fxBus;
+let wet, vol = { music: .35, fx: .8 }, fxBus;
 export function volumes(m, f) { vol = { music: m, fx: f }; if (ac) { music.gain.setTargetAtTime(m * 1.2, ac.currentTime, .05); fxBus.gain.setTargetAtTime(f * 1.25, ac.currentTime, .05); } }
 export function mute(v) { muted = v; if (ac) out.gain.setTargetAtTime(v ? 0 : .8, ac.currentTime, .03); }
 export function sleep(v) { if (ac) (v ? ac.suspend() : ac.resume()).catch(() => {}); }
 function tone(f, t, d, vol, type = 'triangle', to = f, dest = fxBus) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to !== f) o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g); g.connect(dest); o.start(t); o.stop(t + d + .02); }
 function hiss(t, d, vol, f, q = 1, type = 'bandpass', to = f, dest = fxBus) { const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f, t); if (to !== f) b.frequency.exponentialRampToValueAtTime(to, t + d); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(b); b.connect(g); g.connect(dest); s.start(t, Math.random() * .5); s.stop(t + d + .02); }
+const pent = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31]; let chain = 0;
+const mal = (n, t, v, d = .5) => { tone(hz(n), t, d, v, 'sine'); tone(hz(n + 12), t, d * .4, v * .3, 'sine'); };
 export function sfx(e) {
-  if (!ac || ac.state !== 'running') return; const t = ac.currentTime;
+  if (!ac || ac.state !== 'running') return; const t = ac.currentTime, R = 60 + shift;
   switch (e.k) {
-    case 'turn': tone(620, t, .07, .16, 'square', 900); tone(1240, t + .04, .12, .12); hiss(t, .05, .2, 3000, 2); break;
-    case 'dash': hiss(t, .22, .4, 700, 1, 'bandpass', 3200); break;
-    case 'kill': { const n = 62 + SCALE[Math.min(7, e.combo || 0)]; tone(hz(n + 12), t, .22, .2, 'triangle'); hiss(t, .25, .4, 1800, .7, 'lowpass', 200); tone(e.t === 'brute' ? 110 : 190, t, .3, .35, 'sine', 40); break; }
-    case 'hurt': tone(220, t, .35, .35, 'sawtooth', 60); hiss(t, .2, .4, 900); break;
-    case 'nova': tone(90, t, .5, .6, 'sine', 32); hiss(t, .45, .5, 4000, .6, 'lowpass', 200); tone(hz(74), t, .4, .15); break;
-    case 'warn': tone(320, t, .1, .06, 'square'); break;
-    case 'hack': tone(980, t, .06, .1, 'square'); tone(740, t + .09, .06, .1, 'square'); tone(980, t + .18, .06, .1, 'square'); break;
-    case 'wind': tone(140, t, .6, .14, 'sawtooth', 420); break;
-    case 'ram': hiss(t, .4, .35, 400, 1, 'bandpass', 1600); break;
-    case 'shot': tone(760, t, .16, .14, 'square', 240); break;
-    case 'bump': tone(150, t, .12, .3, 'sine', 70); break;
-    case 'focus': tone(500, t, .5, .16, 'sine', 120); break;
-    case 'unfocus': tone(130, t, .3, .14, 'sine', 480); break;
-    case 'charge': [62, 69, 74].forEach((n, i) => tone(hz(n), t + i * .07, .4, .16)); break;
-    case 'sweep': hiss(t, .3, .45, 900, 1.2, 'bandpass', 5200); tone(330, t, .3, .2, 'triangle', 990); break;
-    case 'guard': tone(420, t, .25, .07, 'sine', 700); break;
-    case 'hunt': tone(700, t, .12, .13, 'triangle'); tone(520, t + .15, .18, .13, 'triangle'); break;
-    case 'bolt': tone(1180, t, .09, .1, 'triangle', 620); break;
-    case 'fill': [69, 74, 81].forEach((n, i) => tone(hz(n), t + i * .05, .25, .12)); break;
-    case 'fly': [81, 86, 90].forEach((n, i) => tone(hz(n), t + i * .07, .4, .1, 'sine')); break;
-    case 'bridge': for (let i = 0; i < 6; i++) tone(180 + i * 45, t + .3 + i * .13, .1, .16, 'triangle', 90 + i * 20); break;
-    case 'lock': tone(140, t, .35, .3, 'triangle', 60); hiss(t, .2, .3, 600); break;
-    case 'wave': tone(hz(57), t, .3, .16); tone(hz(64), t + .12, .3, .16); break;
-    case 'roof': [62, 66, 69, 74].forEach((n, i) => tone(hz(n + shift), t + i * .1, .9, .16)); break;
-    case 'zone': tone(240, t, .5, .16, 'sawtooth', 90); break;
-    case 'boom': tone(80, t, .5, .6, 'sine', 28); hiss(t, .4, .5, 2500, .6, 'lowpass', 150); break;
-    case 'roar': tone(70, t, .9, .4, 'sawtooth', 38); hiss(t, .8, .3, 500, 1, 'bandpass', 200); break;
-    case 'lance': tone(60, t, 1.2, .7, 'sine', 25); hiss(t, 1, .6, 7000, .5, 'lowpass', 200); [62, 69, 74, 81].forEach((n, i) => tone(hz(n), t + i * .05, .9, .16, 'sawtooth')); break;
-    case 'pick': tone(hz(74), t, .12, .16); tone(hz(e.t === 'heart' ? 81 : 78), t + .07, .2, .16); break;
-    case 'shield': tone(900, t, .3, .2, 'triangle', 300); break;
-    case 'orb': tone(1100, t, .1, .1); break;
-    case 'revive': [57, 62, 69].forEach((n, i) => tone(hz(n), t + i * .08, .3, .18)); break;
-    case 'won': [62, 66, 69, 74, 78, 81].forEach((n, i) => tone(hz(n), t + i * .08, 1.1, .18)); hiss(t, 1.2, .35, 6000, .5, 'lowpass', 300); break;
-    case 'lost': [57, 53, 50, 45].forEach((n, i) => tone(hz(n), t + i * .16, .6, .18, 'sawtooth')); break;
+    case 'dive': hiss(t, .22, .3, 1200, .8, 'lowpass', 400); tone(300, t, .16, .12, 'sine', 620); break;
+    case 'tick': mal(R + pent[Math.min(13, e.n)], t, .09, .25); break;
+    case 'claim': { const n = Math.min(7, 2 + e.gain / 1.6 | 0); hiss(t, .3 + n * .05, .26, 500, .8, 'bandpass', 1800); tone(120, t, .22, .4, 'sine', 55); for (let i = 0; i < n; i++) mal(R + pent[i * (e.big ? 2 : 1)] + (e.big ? 0 : 7), t + .04 + i * .055, .17, .6); break; }
+    case 'catch': tone(260, t, .2, .22, 'triangle', 900); mal(R + 12 + pent[Math.min(6, e.n)], t + .12, .22); break;
+    case 'pair': [0, 4, 7, 12, 16, 19].forEach((n, i) => mal(R + 12 + n, t + .25 + i * .07, .18, .9)); break;
+    case 'mixed': mal(R + 3, t + .2, .2); mal(R, t + .36, .2); break;
+    case 'curse': tone(180, t, .6, .3, 'sawtooth', 50); hiss(t, .5, .35, 900, .7, 'lowpass', 120); break;
+    case 'hurt': tone(330, t, .3, .3, 'triangle', 90); hiss(t, .25, .4, 1600, .7, 'lowpass', 300); break;
+    case 'snap': tone(700, t, .18, .2, 'triangle', 240); break;
+    case 'fuse': hiss(t, .5, .25, 4200, 2); tone(900, t, .1, .12, 'square'); tone(900, t + .15, .1, .12, 'square'); break;
+    case 'wind': tone(150, t, .7, .2, 'sawtooth', 380); break;
+    case 'dash': hiss(t, .4, .4, 500, 1, 'bandpass', 2400); break;
+    case 'spit': tone(90, t, .35, .4, 'sine', 180); hiss(t, .3, .25, 600); break;
+    case 'boom': tone(85, t, .45, .5, 'sine', 30); hiss(t, .4, .4, 2200, .6, 'lowpass', 150); break;
+    case 'roar': tone(95, t, .7, .28, 'triangle', 55); hiss(t, .5, .16, 400, 1, 'bandpass', 180); break;
+    case 'item': [7, 12, 16].forEach((n, i) => mal(R + 12 + n, t + i * .06, .17)); break;
+    case 'click': mal(R + 12, t, .1, .2); break;
+    case 'won': [0, 4, 7, 12, 16, 19, 24].forEach((n, i) => mal(R + n, t + .15 + i * .1, .24, 1.2)); break;
+    case 'lost': [7, 3, 0, -5].forEach((n, i) => mal(R + n, t + i * .18, .22, .8)); break;
+    case 'star': mal(R + 12 + e.n * 4, t, .25, .9); break;
   }
 }
 // Ruhige Musik: weite Akkorde und einzelne Toene mit Nachhall. Erst wenn es eng wird, kommt ein leiser Puls dazu.
-const CHORDS = [[38, 57, 60, 65], [34, 58, 62, 65], [41, 57, 60, 64], [36, 55, 62, 64], [38, 57, 62, 65], [31, 58, 62, 67], [34, 57, 62, 65], [33, 57, 61, 64]], BAR = 5.6; let bar = 0, plucks = [], seed = 5, pulse = 0;
+const CHORDS = [[36, 55, 60, 64], [41, 57, 60, 65], [33, 57, 60, 64], [43, 55, 59, 62], [36, 55, 62, 64], [41, 53, 60, 69], [38, 57, 60, 65], [43, 55, 60, 62]], BAR = 5.6; let bar = 0, plucks = [], seed = 5, pulse = 0;
 const luck = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 function pad(f, t, d, v) { for (const det of [-5, 5]) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = f; o.detune.value = det; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + d * .4); g.gain.linearRampToValueAtTime(0, t + d); o.connect(g); g.connect(music); o.start(t); o.stop(t + d + .05); } }
 function bell(f, t, v) { for (const [k, a, d] of [[1, 1, 2.6], [2, .25, 1.2], [3.01, .08, .6]]) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f * k; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * a, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g); g.connect(wet); o.start(t); o.stop(t + d + .05); } }
