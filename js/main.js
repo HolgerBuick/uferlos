@@ -1,14 +1,14 @@
 import { create, step, STEP, C, LAND, REEF } from './sim.js'; import { LEVELS, ocean, POOL, PAR_BOSS } from './levels.js'; import { WORLDS } from './worlds.js'; import { home, BUILD, boon, cheapest } from './home.js'; import { createView } from './render.js'; import { createInput } from './input.js'; import * as audio from './audio.js'; import { setupApp, share, toast } from './app.js';
-const $ = id => document.getElementById(id), KEY = 'uferlos2', S0 = { stars: [], shell: 0, build: {}, seen: {}, story: false, endless: 0, daily: null, music: .35, fx: .8, reach: 1, finger: 'mit', gfx: 'auto', buzz: true };
+const $ = id => document.getElementById(id), KEY = 'uferlos2', S0 = { stars: [], shell: 0, build: {}, seen: {}, story: false, endless: 0, daily: null, music: .35, fx: .8, gfx: 'auto', buzz: true };
 const save = (() => { try { return { ...S0, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return { ...S0 }; } })(), store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch {} };
-const view = createView($('view')), input = createInput($('view'), $('thumb'), (x, y) => view.world(x, y)), app = setupApp(), coarse = matchMedia('(pointer: coarse)').matches;
+const view = createView($('view')), input = createInput($('view'), { at: () => view.screen(s.p.x, s.p.y, .3), world: (x, y) => view.world(x, y, .3), miss: () => { const e = $('grab'); e.classList.remove('miss'); void e.offsetWidth; e.classList.add('miss'); if (screen === 'play') say('Fass den Otter an und zieh ihn'); } }), app = setupApp(h => { $('ch').textContent = 'Als App holen'; $('cp').innerHTML = ''; $('ct').innerHTML = h; $('ok').textContent = 'Fertig'; after = () => show('home'); show('card'); }), coarse = matchMedia('(pointer: coarse)').matches;
 let s = null, mode = 'home', idx = 0, run = null, acc = 0, last = 0, prev = new Map(), hold = 0, screen = '', tick = 0, over = 0;
 const num = n => Math.round(n).toLocaleString('de-DE'), today = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }, stars = () => save.stars.reduce((a, b) => a + (b || 0), 0), open = i => i === 0 || save.stars[i - 1] > 0, next = () => { const i = LEVELS.findIndex((_, i) => !save.stars[i]); return i < 0 ? LEVELS.length - 1 : i; };
 const folk = () => LEVELS.flatMap((l, i) => save.stars[i] && l.friends ? l.friends.map(f => f[0]).filter(t => t !== 'm') : []), pearls = () => LEVELS.filter((l, i) => l.boss && save.stars[i]).length;
 const ICON = { k: '🐥', s: '🐑', f: '🦊', h: '🐶', b: '🐻', m: '💣' };
 // Regelkarten: erscheinen vor dem ersten Meer, in dem der Freund vorkommt
 const RULES = {
-  k: ['Umschließ deine Freunde', '🐥 🐥', 'gut', coarse ? 'Dein Daumen malt, der Otter schwimmt. Raus aufs Wasser, einmal herum und zurück ans Land.' : 'Pfeiltasten, WASD oder Maustaste halten. Raus aufs Wasser, einmal herum und zurück ans Land.'],
+  k: ['Umschließ deine Freunde', '🐥 🐥', 'gut', coarse ? 'Leg den Daumen auf den Otter und zieh ihn: raus aufs Wasser, einmal um deine Freunde herum und zurück ans Land.' : 'Zieh den Otter mit der Maus oder nimm die Pfeiltasten: raus aufs Wasser, einmal um deine Freunde herum und zurück ans Land.'],
   s: ['Schafe trennt man nicht', '🐑 🐑', 'gut', 'Hol immer die ganze Herde in einem Bogen. Fehlt ein Schaf, versinkt das Land wieder.'],
   f: ['Fuchs und Küken?', '🦊 🐥', 'nein', 'Nie im selben Bogen! Der Fuchs braucht einen eigenen, oder er kommt mit den Schafen.'],
   h: ['Der Hund passt auf', '🦊 🐥 🐶', 'gut', 'Ist der Hund mit im Bogen, benimmt sich der Fuchs.'],
@@ -77,10 +77,12 @@ function frame(now) {
   if (screen === 'pause') dt = 0; let sim = dt; if (hold > 0) { hold -= dt; sim = 0; }
   if ((screen === 'play' || screen === 'home') && s.status === 'play') { acc = Math.min(acc + sim, .1); while (acc >= STEP) { const a = act(input.read(s.p, STEP)); prev.clear(); prev.set(0, [s.p.x, s.p.y]); for (const e of s.foes) prev.set(e.id, [e.x, e.y]); step(s, a); acc -= STEP; for (const e of s.events) { react(e); if (e.k === 'hurt' || e.k === 'snap' || e.k === 'streit') input.stop(); } if (s.status !== 'play') break; } if (input.takeStart()) pause(); if (s.p.out) { const n = s.len / 2 | 0; if (n > tick) audio.sfx({ k: 'tick', n: n - 1 }); tick = n; } else tick = 0; }
   else if (over) { over += dt; if (s.status === 'won' && Math.random() < dt * 4.5) view.firework(); if (over > (s.status === 'won' ? 2.3 : 1.1) && screen === 'play') finish(); }
-  audio.musicTick(s.fuse !== null ? 1 : s.p.out ? .35 : .12, s.freeze > 0 && !s.home); { const { x, y } = s.p, o = view.screen(x, y, 0); input.scale(view.screen(x + 1, y, 0)[0] - o[0], view.screen(x, y + .5, 0)[1] * 2 - o[1] * 2); }
-  view.draw(dt, s.status === 'play' ? acc / STEP : 1, prev); if (!s.home) hud();
+  audio.musicTick(s.fuse !== null ? 1 : s.p.out ? .35 : .12, s.freeze > 0 && !s.home); view.grip = input.grip;
+  view.draw(dt, s.status === 'play' ? acc / STEP : 1, prev); if (view.slid) input.slide(); marker(); if (!s.home) hud();
 }
-// Daumen kurz vor dem Ufer hochgenommen: den letzten Meter schwimmt der Otter selbst
+// Ring um den Otter: hier anfassen
+function marker() { const [x, y] = view.screen(view.at[0], view.at[1], .3), e = $('grab'), t = `translate(${x}px,${y}px)`; e.style.transform = $('hand').style.transform = t; e.classList.toggle('held', !!input.grip); e.hidden = input.keys || s.status !== 'play' || !['play', 'home'].includes(screen); }
+// Finger kurz vor dem Ufer hochgenommen: den letzten Meter schwimmt der Otter selbst
 function act(a) {
   if (!input.lifted) return a; const p = s.p; if (!p.out || s.len < 2) { input.settle(); return a; } const i = Math.floor(p.x / C), j = Math.floor(p.y / C); let b = null, bd = 1.3; for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) if (s.g[(j + y) * s.w + i + x] === LAND) { const X = (i + x + .5) * C - p.x, Y = (j + y + .5) * C - p.y, d = Math.hypot(X, Y); if (d < bd) { bd = d; b = [X, Y]; } }
   if (!b) { input.settle(); return a; } return { mx: b[0], my: b[1] };
@@ -94,7 +96,7 @@ $('sea').addEventListener('click', e => { const b = e.target.closest('[data-l]')
 $('shoplist').addEventListener('click', e => { const id = e.target.closest('[data-b]')?.dataset.b; if (!id) return; const b = BUILD.find(b => b.id === id), n = save.build[id] || 0; if (!(save.shell >= b.cost[n])) return; save.shell -= b.cost[n]; save.build[id] = n + 1; store(); audio.sfx({ k: 'pair' }); goHome(id); toast(b.name + (n ? ' ausgebaut: ' : ' gebaut: ') + b.text); const o = s.builds.find(o => o.neu); if (o) view.event({ k: 'rescue', list: [{ id: -1, x: o.x, y: o.y }] }); });
 for (const k of ['music', 'fx']) { $(k).value = save[k] * 100; $(k).oninput = () => { save[k] = $(k).value / 100; audio.unlock(); audio.volumes(save.music, save.fx); store(); }; }
 const pick = (k, f) => { const g = $(k), set = () => { for (const b of g.children) b.setAttribute('aria-pressed', String(String(save[k]) === b.dataset.v)); f?.(); }; g.onclick = e => { const v = e.target.dataset?.v; if (v === undefined) return; save[k] = v === 'true' ? true : v === 'false' ? false : isNaN(v) ? v : +v; store(); set(); }; set(); };
-pick('reach', () => { input.gain = [1, 1.3, 1.8][save.reach]; }); pick('finger', () => { input.point = save.finger === 'hin'; }); pick('gfx', gfx); pick('buzz');
+pick('gfx', gfx); pick('buzz');
 addEventListener('keydown', e => { if (e.code === 'Escape' || e.code === 'KeyP') { if (screen === 'play') pause(); else if (screen === 'pause') show('play'); else if (['map', 'opts', 'shop'].includes(screen)) back(); } if ((e.code === 'Enter' || e.code === 'Space') && !/BUTTON|INPUT/.test(document.activeElement?.tagName)) { const b = { home: 'go', card: 'ok', pause: 'resume' }[screen]; if (b) $(b).click(); else if (screen === 'end') document.querySelector('#end .big:not([hidden])')?.click(); } if (e.code === 'KeyR' && screen === 'play') again(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); audio.sleep(true); } else audio.sleep(false); }); addEventListener('pointerdown', () => audio.unlock()); addEventListener('keydown', () => audio.unlock());
 audio.volumes(save.music, save.fx); goHome(); document.body.classList.add('ready'); requestAnimationFrame(frame);
