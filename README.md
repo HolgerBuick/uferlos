@@ -4,7 +4,7 @@ Spielen: https://holgerbuick.github.io/3d-game/
 
 Ein Sturm hat alle Inseln verschluckt. Ein Otter malt mit seiner Schnur neues Land ins Meer, rettet seine Freunde von ihren Flößen und holt sie auf die Heimatinsel.
 
-- **Otter anfassen und ziehen**, mit dem Daumen oder der Maus. Daneben passiert nichts. Dazu Pfeiltasten, WASD oder Gamepad.
+- **Vom Otter aus eine Spur aufs Wasser malen**, mit dem Daumen oder der Maus: Er schwimmt ihr nach. Am Ende der Spur kann man weitermalen. Dazu Pfeiltasten, WASD oder Gamepad.
 - **Nachdenken:** Wer darf mit wem in einen Bogen? Schafe nur als ganze Herde, Fuchs nie mit Küken (außer der Hund ist dabei), der Bär nur allein, Minen nie. Ziel ist die Bestzahl an Schnüren.
 - **Nervenkitzel:** Seetiere zünden die Schnur an. Sie wachen erst auf, wenn man losschwimmt.
 - **30 Meere in fünf Welten**, am Ende jeder Welt bewacht ein Krake eine Sonnenperle.
