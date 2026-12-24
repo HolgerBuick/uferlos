@@ -44,7 +44,7 @@ function react(e) {
   if (e.k === 'claim') { hold = e.big ? .09 : .03; buzz(e.big ? 30 : 12); $('hand').hidden = true; pop(e.gain > 18 ? 'UNGLAUBLICH!' : e.gain > 11 ? 'Riesig!' : e.big ? 'Stark!' : '+' + num(e.pts), e.cx, e.cy, e.big ? 'big' : ''); if (e.big) pop('+' + num(e.pts), e.cx, e.cy + 1.6); if (e.saved) pop('Gerettet!', s.p.x, s.p.y - 1, 'big'); $('bar').classList.remove('hit'); void $('bar').offsetWidth; $('bar').classList.add('hit'); }
   if (e.k === 'catch' && e.pts) pop((e.n > 1 ? e.n + 'x  ' : '') + '+' + num(e.pts), e.x, e.y, 'gold'); if (e.k === 'pair') pop(e.n > 2 ? 'Meisterzug!' : 'Paar!', e.list[0][0], e.list[0][1], 'big'); if (e.k === 'mixed') { say(e.one ? 'Du brauchst zwei gleiche in einem Zug' : 'Das waren verschiedene Schätze'); } if (e.k === 'curse') say('Fluchstein! Er hat ein Loch gerissen');
   if (e.k === 'hurt') { hold = .14; buzz([40, 30, 60]); $('veil').classList.remove('hit'); void $('veil').offsetWidth; $('veil').classList.add('hit'); } if (e.k === 'snap') say('Deine Schnur war zu Ende. Kleinere Bögen gehen immer'); if (e.k === 'item') pop({ eis: 'Alles gefroren!', flosse: 'Tempo!', herz: 'Ein Herz!', schnur: 'Lange Schnur!' }[e.t], e.x, e.y, 'gold');
-  if (e.k === 'won' || e.k === 'lost') { over = .001; tipQ = []; $('say').className = ''; }
+  if (e.k === 'won' || e.k === 'lost') { over = .001; tipQ = []; clearTimeout(tipT); $('say').className = ''; }
 }
 function finish() {
   const won = s.status === 'won', L = LEVELS[idx], limit = mode === 'level' ? par(L) : 0; let st = 0, note = '', again = 'Nochmal'; const fast = s.t <= limit, clean = s.hits === 0; $('end').dataset.won = won;
