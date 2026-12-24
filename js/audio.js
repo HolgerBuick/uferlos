@@ -25,9 +25,9 @@ export function sfx(e) {
     case 'tick': mal(R + pent[Math.min(13, e.n)], t, .09, .25); break;
     case 'claim': { const n = Math.min(7, 2 + e.gain / 1.6 | 0); hiss(t, .3 + n * .05, .26, 500, .8, 'bandpass', 1800); tone(120, t, .22, .4, 'sine', 55); for (let i = 0; i < n; i++) mal(R + pent[i * (e.big ? 2 : 1)] + (e.big ? 0 : 7), t + .04 + i * .055, .17, .6); break; }
     case 'catch': tone(260, t, .2, .22, 'triangle', 900); mal(R + 12 + pent[Math.min(6, e.n)], t + .12, .22); break;
-    case 'pair': [0, 4, 7, 12, 16, 19].forEach((n, i) => mal(R + 12 + n, t + .25 + i * .07, .18, .9)); break;
-    case 'mixed': mal(R + 3, t + .2, .2); mal(R, t + .36, .2); break;
-    case 'curse': tone(180, t, .6, .3, 'sawtooth', 50); hiss(t, .5, .35, 900, .7, 'lowpass', 120); break;
+    case 'rescue': case 'pair': [0, 4, 7, 12, 16, 19].forEach((n, i) => mal(R + 12 + n, t + .25 + i * .07, .18, .9)); break;
+    case 'streit': [3, 2, 1].forEach((n, i) => mal(R + n, t + i * .13, .24)); hiss(t, .5, .3, 900, .7, 'lowpass', 200); break;
+    case 'shield': tone(880, t, .4, .2, 'triangle', 440); mal(R + 19, t + .1, .2); break;
     case 'hurt': tone(330, t, .3, .3, 'triangle', 90); hiss(t, .25, .4, 1600, .7, 'lowpass', 300); break;
     case 'snap': tone(700, t, .18, .2, 'triangle', 240); break;
     case 'fuse': hiss(t, .5, .25, 4200, 2); tone(900, t, .1, .12, 'square'); tone(900, t + .15, .1, .12, 'square'); break;

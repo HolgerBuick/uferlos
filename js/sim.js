@@ -1,11 +1,17 @@
 // Uferlos: Spielregeln. Ohne Browser, Uhr und fremden Zufall; der Zustand ist einfach zu speichern und zu verschicken.
-// Der Otter zieht auf dem Wasser eine Schnur. Schliesst sie sich, wird das Umschlossene zu Land.
+// Der Otter zieht auf dem Wasser eine Schnur. Schliesst sie sich, wird das Umschlossene zu Land und die Freunde darin sind gerettet,
+// wenn sie sich vertragen (verdict). Sonst versinkt der Bogen wieder.
 export const C = .25, WATER = 0, LAND = 1, REEF = 2, LINE = 3, STEP = 1 / 60;
 export const CFG = { swim: 8.4, walk: 9.6, r: .3, hearts: 3, inv: 2, fuse: 12.5, loop: 14, minLasso: 8 };
 export const FOES = {
   jelly: { r: .5, v: 3.1, pts: 100, name: 'Qualle' }, shark: { r: .5, v: 3.3, pts: 250, name: 'Hai' }, puffer: { r: .45, v: 2.4, pts: 200, name: 'Kugelfisch' },
   crab: { r: .4, v: 3.7, pts: 200, name: 'Krabbe' }, berg: { r: 1.05, v: 1.5, pts: 300, name: 'Eisberg' }, vent: { r: .8, v: 0, pts: 400, name: 'Feuerschlot' }, kraken: { r: 1.25, v: 2.7, pts: 2000, name: 'Krake' },
 };
+// Freunde: k Kueken, s Schaf, f Fuchs, h Hund, b Baer; m ist eine Mine
+export function verdict(list, all) {
+  const n = (l, t) => l.filter(q => q.t === t).length; if (n(list, 'm')) return 'm'; if (n(list, 's') && n(list, 's') < n(all, 's')) return 's';
+  if (n(list, 'b') && list.length > 1) return 'b'; if (n(list, 'f') && n(list, 'k') && !n(list, 'h')) return 'f'; return '';
+}
 export const rnd = s => { s.rng = (s.rng + 0x6D2B79F5) | 0; let t = Math.imul(s.rng ^ s.rng >>> 15, 1 | s.rng); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const at = (s, x, y) => { const a = Math.floor(x / C), b = Math.floor(y / C); return a < 0 || b < 0 || a >= s.w || b >= s.h ? REEF : s.g[b * s.w + a]; };
 export const cellAt = at;
@@ -18,20 +24,20 @@ const SHAPES = {
   bohne: (x, y) => x * x + y * y < 1 && Math.hypot(x - 1.02, y) > .52, herz: (x, y) => { const X = x * 1.12, Y = -y * 1.12 + .12; return (X * X + Y * Y - .82) ** 3 - 1.3 * X * X * Y ** 3 < 0; },
   welle: (x, y) => Math.abs(x + .28 * Math.sin(y * 4.2)) < .68 && Math.abs(y) < .98, sanduhr: (x, y) => Math.abs(y) < .98 && Math.abs(x) < .4 + .58 * y * y,
 };
-export function create(L, { seed = 1, hearts = CFG.hearts } = {}) {
-  const w = Math.round((L.w + 2) / C), h = Math.round((L.h + 2) / C), s = { name: L.name, world: L.world || 0, w, h, W: w * C, H: h * C, g: new Uint8Array(w * h), rng: seed | 0, t: 0, status: 'play', goal: L.goal, need: L.pairs || 0, pairs: 0, max: L.thread || 30, pct: 0, total: 0, land: 0, score: 0, hearts, hits: 0, caught: 0, best: 0,
-    p: { x: 0, y: 0, a: -Math.PI / 2, v: 0, out: false, sx: 0, sy: 0, inv: 1, fast: 0, long: 0 }, line: [], len: 0, fuse: null, foes: [], pearls: [], items: [], bombs: [], freeze: 0, nextItem: 7, boss: !!L.boss, crabs: L.crabs || 0, crabT: L.crabs ? 20 : 1e9, nextId: 1, ver: 0, events: [] };
+// boon: Hilfen von der Heimatinsel { rope, calm, shield, market }
+export function create(L, { seed = 1, hearts = CFG.hearts, boon = {} } = {}) {
+  const w = Math.round((L.w + 2) / C), h = Math.round((L.h + 2) / C), s = { name: L.name, world: L.world || 0, w, h, W: w * C, H: h * C, g: new Uint8Array(w * h), rng: seed | 0, t: 0, status: 'play', goal: L.boss ? L.goal || 75 : 0, par: L.par || 0, loops: 0, wait: true, calm: boon.calm || 0, shield: !!boon.shield, market: 1 + (boon.market || 0), home: false, max: (L.thread || 30) + (boon.rope || 0), pct: 0, total: 0, land: 0, shell: 0, hearts, hits: 0, caught: 0, best: 0,
+    p: { x: 0, y: 0, a: -Math.PI / 2, v: 0, out: false, sx: 0, sy: 0, inv: 1, fast: 0, long: 0 }, line: [], len: 0, fuse: null, foes: [], friends: [], folk: [], items: [], bombs: [], freeze: 0, nextItem: 7, boss: !!L.boss, crabs: L.crabs || 0, crabT: L.crabs ? 20 : 1e9, nextId: 1, ver: 0, events: [] };
   const f = SHAPES[L.shape || 'rund'], cx = s.W / 2, cy = s.H / 2;
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const x = (i + .5) * C, y = (j + .5) * C, u = (x - cx) / (L.w / 2), v = (y - cy) / (L.h / 2); let k = f(u, v) ? WATER : REEF; for (const [a, b, r] of L.rocks || []) if (Math.hypot(x - cx - a * L.w / 2, y - cy - b * L.h / 2) < r) k = REEF; if (k === WATER) s.total++; for (const [a, b, r] of L.land) if (k === WATER && Math.hypot(x - cx - a * L.w / 2, y - cy - b * L.h / 2) < r) k = LAND; s.g[j * w + i] = k; }
   const [a, b] = L.land[0]; Object.assign(s.p, { x: cx + a * L.w / 2, y: cy + b * L.h / 2 }); s.p.sx = s.p.x; s.p.sy = s.p.y; count(s);
   for (const [t, n] of Object.entries(L.foes || {})) for (let k = 0; k < n; k++) addFoe(s, t);
-  (L.pearls || []).forEach((n, c) => { for (let k = 0; k < n; k++) { const q = free(s, 2, 2.6, true); if (q) s.pearls.push({ id: s.nextId++, x: q[0], y: q[1], c }); } });      // Farbe 9: Fluchstein
-  for (let k = 0; k < (L.curse || 0); k++) { const q = free(s, 2.4, 2.8, true); if (q) s.pearls.push({ id: s.nextId++, x: q[0], y: q[1], c: 9 }); }
+  for (const [t, x, y] of L.friends || []) s.friends.push({ id: s.nextId++, t, x, y });
   return s;
 }
 function count(s) { let n = 0; for (const c of s.g) n += c === LAND; s.land = n; s.pct = n / s.total * 100; }
 // Freier Platz im Wasser, mit Abstand zu Land, Otter und anderen Dingen
-function free(s, off, gap, things) { for (let k = 0; k < 300; k++) { const x = rnd(s) * s.W, y = rnd(s) * s.H, m = k < 150 ? 1 : .45; if (at(s, x, y) !== WATER || Math.hypot(x - s.p.x, y - s.p.y) < (things ? 3.4 : 6) * m) continue; let ok = true; for (let a = 0; a < 8 && ok; a++) for (const q of [.5, 1]) if (at(s, x + Math.cos(a * .785) * off * q * m, y + Math.sin(a * .785) * off * q * m) !== WATER) ok = false; if (ok && [...s.pearls, ...s.items, ...(things ? [] : s.foes)].every(o => Math.hypot(o.x - x, o.y - y) > gap * m)) return [x, y]; } return null; }
+export function free(s, off, gap, things) { for (let k = 0; k < 300; k++) { const x = rnd(s) * s.W, y = rnd(s) * s.H, m = k < 150 ? 1 : .45; if (at(s, x, y) !== WATER || Math.hypot(x - s.p.x, y - s.p.y) < (things ? 3.4 : 6) * m) continue; let ok = true; for (let a = 0; a < 8 && ok; a++) for (const q of [.5, 1]) if (at(s, x + Math.cos(a * .785) * off * q * m, y + Math.sin(a * .785) * off * q * m) !== WATER) ok = false; if (ok && [...s.friends, ...s.items, ...(things ? [] : s.foes)].every(o => Math.hypot(o.x - x, o.y - y) > gap * m)) return [x, y]; } return null; }
 export function addFoe(s, t) {
   if (t === 'crab') { for (let k = 0; k < 400; k++) { const i = Math.floor(rnd(s) * s.g.length); if (s.g[i] !== LAND) continue; const x = (i % s.w + .5) * C, y = ((i / s.w | 0) + .5) * C; if (Math.hypot(x - s.p.x, y - s.p.y) < 3) continue; const d = [0, 1, 2, 3].find(d => s.g[i + STEPS(s)[d]] !== LAND); if (d === undefined) continue; s.foes.push({ id: s.nextId++, t, x, y, i, d: (d + 3) % 4, hand: 1, acc: 0, r: FOES.crab.r, warn: 1.5 }); return; } return; }
   const q = free(s, FOES[t].r + .5, 2.5); if (!q) return; const a = rnd(s) * 6.283, v = FOES[t].v; s.foes.push({ id: s.nextId++, t, x: q[0], y: q[1], vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: FOES[t].r, m: '', mt: 0, cd: 2 + rnd(s) * 3, ph: rnd(s) * 6, warn: 1 });
@@ -49,32 +55,30 @@ function close(s, lasso) {
   const { lab, size } = regions(s), keep = new Set(), p = s.p;
   const spot = o => { const i = Math.floor(o.y / C) * s.w + Math.floor(o.x / C); if (lab[i] >= 0) return lab[i]; for (const d of [1, -1, s.w, -s.w, s.w + 1, s.w - 1, 1 - s.w, -1 - s.w]) if (lab[i + d] >= 0) return lab[i + d]; return -1; };
   const kr = s.foes.find(e => e.t === 'kraken'); if (kr) keep.add(spot(kr)); else if (size.length) keep.add(size.indexOf(Math.max(...size)));          // Beim Kraken bleibt nur sein Becken offen
-  const old = s.land, lineN = s.line.length; if (lasso) { let n = 0; size.forEach((c, k) => { if (!keep.has(k)) n += c; }); if (n < CFG.minLasso) return false; }
+  const old = s.land, D8 = i => s.g[i] === LINE; if (lasso) { let n = 0; size.forEach((c, k) => { if (!keep.has(k)) n += c; }); if (n < CFG.minLasso) return false; }
+  const inn = s.friends.filter(o => !keep.has(spot(o))), why = verdict(inn, s.friends); let size0 = 0; size.forEach((c, k) => { if (!keep.has(k)) size0 += c; }); if (inn.length || size0 > 50) s.loops++;      // eine gestreifte Uferecke zaehlt nicht
+  if (why) { const cells = []; for (let i = 0; i < s.g.length; i++) if (D8(i) || s.g[i] === WATER && !keep.has(lab[i])) cells.push(i); s.events.push({ k: 'streit', why, x: p.x, y: p.y, cells, list: inn.map(o => ({ ...o })), line: s.line.map(q => [q[0], q[1]]) }); if (why === 'm') { s.friends = s.friends.filter(o => !inn.includes(o) || o.t !== 'm'); p.inv = 0; hurt(s, 'mine'); } else back(s, !lasso); return true; }
   const fresh = []; let x0 = 0, y0 = 0; for (let i = 0; i < s.g.length; i++) if (s.g[i] === LINE || s.g[i] === WATER && !keep.has(lab[i])) { s.g[i] = LAND; fresh.push(i); x0 += i % s.w; y0 += i / s.w | 0; }
   s.line = []; s.len = 0; const saved = s.fuse; s.fuse = null; p.out = false; p.sx = p.x; p.sy = p.y; count(s); s.ver++; if (!fresh.length) return true; x0 = (x0 / fresh.length + .5) * C; y0 = (y0 / fresh.length + .5) * C;
-  const gain = (s.land - old) / s.total * 100, pts = Math.round(gain * 20 * (1 + gain / 4)); s.score += pts; s.best = Math.max(s.best, gain); s.events.push({ k: 'claim', x: p.x, y: p.y, cx: x0, cy: y0, cells: fresh, gain, pts, big: gain > 7, lasso, saved: !!saved });
-  // Wer drin war
+  const gain = (s.land - old) / s.total * 100, pay = n => { n = Math.round(n * s.market); s.shell += n; return n; }; s.best = Math.max(s.best, gain); s.events.push({ k: 'claim', x: p.x, y: p.y, cx: x0, cy: y0, cells: fresh, gain, pts: pay(gain * (s.boss ? .8 : 1.1)), big: gain > 7, lasso, saved: saved !== null });
   const inside = o => at(s, o.x, o.y) === LAND; let n = 0;
-  for (const e of s.foes) if (e.t !== 'kraken' && e.t !== 'crab' && inside(e)) { e.dead = true; n++; s.caught++; const q = FOES[e.t].pts * n; s.score += q; s.events.push({ k: 'catch', x: e.x, y: e.y, t: e.t, pts: q, n }); } s.foes = s.foes.filter(e => !e.dead);
+  for (const e of s.foes) if (e.t !== 'kraken' && e.t !== 'crab' && inside(e)) { e.dead = true; n++; s.caught++; s.events.push({ k: 'catch', x: e.x, y: e.y, t: e.t, pts: pay(FOES[e.t].pts / 40 * n), n }); } s.foes = s.foes.filter(e => !e.dead);
   for (const e of s.items) if (inside(e)) { e.dead = true; use(s, e); } s.items = s.items.filter(e => !e.dead);
-  const got = s.pearls.filter(inside), cur = got.filter(q => q.c === 9), good = got.filter(q => q.c !== 9);
-  if (cur.length) { s.events.push({ k: 'curse', x: cur[0].x, y: cur[0].y }); for (const c of cur) crater(s, c.x, c.y, 1.7); s.foes.length < 9 && addFoe(s, 'jelly'); }
-  if (good.length >= 2 && good.every(q => q.c === good[0].c)) { const k = good.length; s.pairs += k >> 1; const q = 500 * (k - 1); s.score += q; s.pearls = s.pearls.filter(o => !good.includes(o)); s.events.push({ k: 'pair', list: good.map(o => [o.x, o.y]), c: good[0].c, pts: q, n: k }); if (k % 2) { const o = good[0]; home(s, o); s.pearls.push(o); } }
-  else if (good.length) { s.events.push({ k: 'mixed', x: good[0].x, y: good[0].y, one: good.length === 1 }); for (const o of good) home(s, o); }
-  s.pearls = s.pearls.filter(o => !cur.includes(o)); count(s); check(s); return true;
+  if (inn.length) { s.friends = s.friends.filter(o => !inn.includes(o)); s.folk.push(...inn); s.events.push({ k: 'rescue', list: inn.map(o => ({ ...o })), pts: pay(6 * inn.length * (1 + inn.length) / 2) }); }
+  check(s); return true;
 }
-function home(s, o) { o.x = o.y = -99; const q = free(s, 1.2, 2, true) || free(s, .4, 2.4, true); if (q) [o.x, o.y] = q; else { s.pearls = s.pearls.filter(k => k !== o); if (o.c !== 9 && s.pearls.filter(k => k.c !== 9).length < 2) s.need = Math.min(s.need, s.pairs); } }
-function check(s) { if (s.status !== 'play' || s.pct < s.goal || s.pairs < s.need) return; s.status = 'won'; for (const e of s.foes) s.events.push({ k: 'catch', x: e.x, y: e.y, t: e.t, pts: 0, n: 0 }); s.foes = []; s.bombs = []; s.score += s.hearts * 500; s.events.push({ k: 'won' }); }
+const left = s => s.friends.filter(o => o.t !== 'm').length;
+function check(s) { if (s.status !== 'play' || (s.goal ? s.pct < s.goal : left(s))) return; s.status = 'won'; for (const e of s.foes) s.events.push({ k: 'catch', x: e.x, y: e.y, t: e.t, pts: 0, n: 0 }); s.foes = []; s.bombs = []; s.events.push({ k: 'won' }); }
 function crater(s, x, y, r) { const n = Math.ceil(r / C), a = Math.floor(x / C), b = Math.floor(y / C); let hit = 0; for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) { const k = (b + j) * s.w + a + i; if (Math.hypot(i, j) * C < r && s.g[k] === LAND) { s.g[k] = WATER; hit++; } } if (hit) { s.ver++; count(s); } return hit; }
-function use(s, e) { if (e.t === 'eis') s.freeze = 5; if (e.t === 'flosse') s.p.fast = 8; if (e.t === 'herz') s.hearts = Math.min(5, s.hearts + 1); if (e.t === 'schnur') s.p.long = 15; s.score += 50; s.events.push({ k: 'item', t: e.t, x: e.x, y: e.y }); }
-function back(s) { const p = s.p; for (let i = 0; i < s.g.length; i++) if (s.g[i] === LINE) s.g[i] = WATER; s.line = []; s.len = 0; s.fuse = null; p.out = false; let b = null, bd = 1e9; for (let i = 0; i < s.g.length; i++) if (s.g[i] === LAND) { const x = (i % s.w + .5) * C, y = ((i / s.w | 0) + .5) * C, d = Math.hypot(x - p.sx, y - p.sy); if (d < bd) { bd = d; b = [x, y]; } } if (b) { [p.x, p.y] = b; p.sx = p.x; p.sy = p.y; } else crown(s); }
+function use(s, e) { if (e.t === 'eis') s.freeze = 5; if (e.t === 'muschel') s.shell += 15; if (e.t === 'herz') s.hearts = Math.min(5, s.hearts + 1); if (e.t === 'schnur') s.p.long = 15; s.events.push({ k: 'item', t: e.t, x: e.x, y: e.y }); }
+function back(s, stay) { const p = s.p; for (let i = 0; i < s.g.length; i++) if (s.g[i] === LINE) s.g[i] = WATER; s.line = []; s.len = 0; s.fuse = null; p.out = false; if (stay && at(s, p.x, p.y) === LAND) { p.sx = p.x; p.sy = p.y; return; } let b = null, bd = 1e9; for (let i = 0; i < s.g.length; i++) if (s.g[i] === LAND) { const x = (i % s.w + .5) * C, y = ((i / s.w | 0) + .5) * C, d = Math.hypot(x - p.sx, y - p.sy); if (d < bd) { bd = d; b = [x, y]; } } if (b) { [p.x, p.y] = b; p.sx = p.x; p.sy = p.y; } else crown(s); }
 function crown(s) { const i = Math.floor(s.p.sy / C) * s.w + Math.floor(s.p.sx / C); for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) if (s.g[i + b * s.w + a] === WATER) s.g[i + b * s.w + a] = LAND; s.p.x = s.p.sx; s.p.y = s.p.sy; s.ver++; }
-function hurt(s, why) { const p = s.p; if (p.inv > 0 || s.status !== 'play') return; s.events.push({ k: 'hurt', x: p.x, y: p.y, why, line: s.line.map(q => [q[0], q[1]]) }); s.hits++; s.hearts--; back(s); p.inv = CFG.inv; if (s.hearts <= 0) { s.status = 'lost'; s.events.push({ k: 'lost' }); } }
+function hurt(s, why) { const p = s.p; if (p.inv > 0 || s.status !== 'play') return; if (s.shield) { s.shield = false; p.inv = 1.5; s.fuse = null; s.events.push({ k: 'shield', x: p.x, y: p.y }); return; } s.events.push({ k: 'hurt', x: p.x, y: p.y, why, line: s.line.map(q => [q[0], q[1]]) }); s.hits++; s.hearts--; back(s); p.inv = CFG.inv; if (s.hearts <= 0) { s.status = 'lost'; s.events.push({ k: 'lost' }); } }
 export const reach = s => s.max + (s.p.long > 0 ? 14 : 0);
 
 /* ---------- Ein Schritt ---------- */
 export function step(s, a, dt = STEP) {
-  s.events = []; if (s.status !== 'play') return s; s.t += dt; const p = s.p;
+  s.events = []; if (s.status !== 'play') return s; const p = s.p; if (!s.wait) s.t += dt;
   for (const k of ['inv', 'fast', 'long']) p[k] = Math.max(0, p[k] - dt); s.freeze = Math.max(0, s.freeze - dt);
   // Entweder Richtung (mx, my) mit festem Tempo oder eine genaue Strecke (dx, dy), die der Daumen vorgibt
   const own = a.dx !== undefined, m = own ? 0 : Math.min(1, Math.hypot(a.mx || 0, a.my || 0));
@@ -82,11 +86,13 @@ export function step(s, a, dt = STEP) {
   if (m > .1) { const to = Math.atan2(a.my, a.mx); let d = to - p.a; d -= Math.round(d / 6.28318) * 6.28318; p.a += Math.abs(d) > 2.6 ? d : Math.max(-45 * dt, Math.min(45 * dt, d)); }     // Kehrtwende sofort, Kurven butterweich
   const V = m > .1 ? (at(s, p.x, p.y) === LAND ? CFG.walk : CFG.swim) * (p.fast > 0 ? 1.4 : 1) : 0; if (!own) p.v += Math.max(-120 * dt, Math.min(110 * dt, V - p.v)); if (!own && p.v > 0) walk(s, p.v * dt); if (s.status !== 'play') return s;
   if (s.fuse !== null) { s.fuse += CFG.fuse * dt; if (s.fuse >= s.len - .25) hurt(s, 'schnur'); }
+  if (s.wait && p.out) { s.wait = false; s.freeze = s.calm; }
+  if (s.wait || s.home) return s;                                 // die Tiere wachen erst auf, wenn der Otter losschwimmt
   if (s.freeze <= 0) for (const e of s.foes) foe(s, e, dt);
   for (const e of s.foes) touch(s, e); s.foes = s.foes.filter(e => !e.dead);
   for (const b of s.bombs) if ((b.left -= dt) <= 0) { s.events.push({ k: 'boom', x: b.x, y: b.y, r: b.r }); if (b.burn) crater(s, b.x, b.y, b.r); ignite(s, b.x, b.y, b.r); if (Math.hypot(p.x - b.x, p.y - b.y) < b.r + .1) hurt(s, 'bombe'); } s.bombs = s.bombs.filter(b => b.left > 0);
   if (at(s, p.x, p.y) !== LAND && !p.out && s.status === 'play') back(s);                 // Boden unter den Fuessen weggebrochen
-  if ((s.nextItem -= dt) <= 0) { s.nextItem = 13 + rnd(s) * 8; if (s.items.length < 2) { const q = free(s, 1, 2, true), l = ['eis', 'flosse', 'schnur', 'eis', s.hearts < CFG.hearts ? 'herz' : 'flosse']; if (q) s.items.push({ id: s.nextId++, x: q[0], y: q[1], t: l[Math.floor(rnd(s) * l.length)], left: 16 }); } }
+  if ((s.nextItem -= dt) <= 0) { s.nextItem = 13 + rnd(s) * 8; if (s.items.length < 2) { const q = free(s, 1, 2, true), l = ['eis', 'muschel', 'schnur', 'eis', s.hearts < CFG.hearts ? 'herz' : 'muschel']; if (q) s.items.push({ id: s.nextId++, x: q[0], y: q[1], t: l[Math.floor(rnd(s) * l.length)], left: 16 }); } }
   for (const e of s.items) { e.left -= dt; if (Math.hypot(e.x - p.x, e.y - p.y) < .8) { e.left = 0; use(s, e); } } s.items = s.items.filter(e => e.left > 0);
   if ((s.crabT -= dt) <= 0) { s.crabT = 26; if (s.foes.filter(e => e.t === 'crab').length < s.crabs) { addFoe(s, 'crab'); s.events.push({ k: 'crab' }); } }
   return s;
@@ -94,7 +100,7 @@ export function step(s, a, dt = STEP) {
 function walk(s, d) {
   const p = s.p, n = Math.max(1, Math.ceil(d / (C * .45))), q = d / n;
   for (let k = 0; k < n; k++) {
-    let ok = false; for (const t of [0, .4, -.4, .8, -.8, 1.25, -1.25]) { const x = p.x + Math.cos(p.a + t) * q * Math.cos(t), y = p.y + Math.sin(p.a + t) * q * Math.cos(t), r = CFG.r; if (at(s, x + Math.cos(p.a + t) * r, y + Math.sin(p.a + t) * r) !== REEF && at(s, x, y) !== REEF) { p.x = x; p.y = y; ok = true; break; } } if (!ok) return;     // am Riff entlanggleiten
+    let ok = false; for (const t of [0, .4, -.4, .8, -.8, 1.25, -1.25]) { const x = p.x + Math.cos(p.a + t) * q * Math.cos(t), y = p.y + Math.sin(p.a + t) * q * Math.cos(t), r = CFG.r; if (at(s, x + Math.cos(p.a + t) * r, y + Math.sin(p.a + t) * r) !== REEF && at(s, x, y) !== REEF && (!s.home || at(s, x + Math.cos(p.a + t) * .5, y + Math.sin(p.a + t) * .5) === LAND)) { p.x = x; p.y = y; ok = true; break; } } if (!ok) return;     // am Riff entlanggleiten
     const i = Math.floor(p.y / C) * s.w + Math.floor(p.x / C), c = s.g[i];
     if (c === LAND) { if (p.out) { close(s, false); return; } p.sx = p.x; p.sy = p.y; continue; }
     if (!p.out) { p.out = true; s.len = 0; s.line = [[p.sx, p.sy, 0]]; s.events.push({ k: 'dive', x: p.x, y: p.y }); }
@@ -133,7 +139,7 @@ function foe(s, e, dt) {
 // Krabbe: laeuft die Kueste entlang, eine Hand am Wasser
 function crab(s, e, dt) {
   const D = STEPS(s), land = i => s.g[i] === LAND; if (!land(e.i)) { e.dead = true; s.events.push({ k: 'catch', x: e.x, y: e.y, t: 'crab', pts: 0, n: 0 }); return; }
-  if ([1, -1, s.w, -s.w, s.w + 1, s.w - 1, 1 - s.w, -1 - s.w].every(d => land(e.i + d))) { e.dead = true; s.caught++; s.score += FOES.crab.pts; s.events.push({ k: 'catch', x: e.x, y: e.y, t: 'crab', pts: FOES.crab.pts, n: 1 }); return; }
+  if ([1, -1, s.w, -s.w, s.w + 1, s.w - 1, 1 - s.w, -1 - s.w].every(d => land(e.i + d))) { e.dead = true; s.caught++; s.shell += 5; s.events.push({ k: 'catch', x: e.x, y: e.y, t: 'crab', pts: 5, n: 1 }); return; }
   e.acc += FOES.crab.v * dt / C; while (e.acc >= 1) { e.acc--; for (const k of [1, 0, 3, 2]) { const d = (e.d + k) % 4; if (land(e.i + D[d])) { e.d = d; e.i += D[d]; break; } } }
   const X = (e.i % s.w + .5) * C, Y = ((e.i / s.w | 0) + .5) * C, k = Math.min(1, dt * 14); e.vx = X - e.x; e.vy = Y - e.y; e.x += e.vx * k; e.y += e.vy * k;
 }

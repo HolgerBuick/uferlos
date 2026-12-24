@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <title>Uferlos</title>
-<meta name="claude:search" content="Uferlos ist ein 3D-Spiel für Handy und PC mit Köpfchen und Nervenkitzel. Ein kleiner Otter zieht eine Schnur durchs Meer; was er umschließt, wird zur Insel. 25 Meere in fünf Welten, Schatzpaare, Haie, Kraken, Endlosmodus und Tagesmeer.">
-<meta name="description" content="Zieh deine Schnur durchs Meer: Was du umschließt, wird zur Insel. 3D-Spiel für Handy und PC, mit einem Daumen spielbar.">
+<meta name="claude:search" content="Uferlos ist ein 3D-Spiel für Handy und PC mit Köpfchen und Nervenkitzel. Ein Otter malt mit seiner Schnur Inseln ins Meer und rettet Küken, Schafe, Füchse und Bären. Wer darf mit wem in einen Bogen? 30 Meere in fünf Welten, Kraken, eine wachsende Heimatinsel, Endlosmodus und Tagesmeer.">
+<meta name="description" content="Mal mit dem Daumen Inseln ins Meer und rette deine Freunde. 3D-Spiel für Handy und PC.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0f86c4">
 <meta property="og:title" content="Uferlos">
-<meta property="og:description" content="Zieh deine Schnur durchs Meer: Was du umschließt, wird zur Insel.">
+<meta property="og:description" content="Mal Inseln ins Meer und rette deine Freunde.">
 <meta property="og:image" content="https://holgerbuick.github.io/3d-game/icons/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -19,24 +19,27 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
 </head>
-<body data-screen="title">
+<body data-screen="home">
 <canvas id="view" aria-label="Spielfeld"></canvas>
 <div id="veil"></div><div id="pops"></div><div id="thumb"><i></i></div>
 <div id="hud">
-  <div id="left"><div id="hearts"></div><div id="pairs"></div></div>
-  <div id="bar"><i id="fill"></i><b id="pct">0 %</b></div>
-  <div id="right"><span id="score">0</span><button id="pausebtn" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8.5 6v12M15.5 6v12"/></svg></button></div>
+  <div id="left"><div id="hearts"></div><div id="ropes" aria-label="Schnüre"></div></div>
+  <div id="mid"><div id="crew"></div><div id="bar"><i id="fill"></i><b>Krake</b></div></div>
+  <div id="right"><span class="shell"><span id="score">0</span> 🐚</span><button id="pausebtn" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8.5 6v12M15.5 6v12"/></svg></button></div>
   <canvas id="mini" aria-hidden="true"></canvas>
 </div>
 <div id="banner"></div><div id="say" role="status"></div><div id="hand" hidden><i></i></div>
 
-<main id="title" class="screen">
-  <h1>Uferlos</h1><p>Zieh deine Schnur durchs Meer. Was du umschließt, wird Insel.</p>
-  <button id="go" class="big">Spielen</button>
-  <nav><button id="tomap">Meere <em class="star"></em><span id="sum"></span></button><button id="toend">Endlos</button><button id="today">Tagesmeer</button></nav>
+<main id="home" class="screen">
+  <h1>Uferlos</h1>
+  <div id="stats"><span><b id="purse"></b> 🐚</span><span><b id="people"></b> 🏡</span><span id="suns" aria-label="Sonnenperlen"></span></div>
+  <button id="go" class="big">Losschwimmen</button>
+  <nav><button id="tobuild">Bauen</button><button id="tomap">Seekarte</button></nav>
   <nav class="low"><button id="gear">Einstellungen</button><button id="share">Teilen</button><button id="install">Installieren</button></nav>
 </main>
-<section id="map" class="screen"><header><button class="back" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Meere</h2><span><em class="star"></em><b id="all"></b></span></header><div id="sea"></div></section>
+<section id="map" class="screen"><header><button class="back" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Seekarte</h2><span><em class="star"></em><b id="all"></b></span></header><nav id="extra"><button id="toend">Endlos <small id="rec"></small></button><button id="today">Tagesmeer</button></nav><div id="sea"></div></section>
+<section id="shop" class="screen"><header><button class="back" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Bauen</h2><span><b id="money"></b> 🐚</span></header><ul id="shoplist"></ul></section>
+<section id="card" class="screen card"><div class="sheet"><h2 id="ch"></h2><div id="cp"></div><p id="ct"></p></div><button id="ok" class="big">Verstanden</button></section>
 <section id="opts" class="screen"><header><button class="back" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Einstellungen</h2><span></span></header>
   <div class="rows">
     <label>Musik<input type="range" id="music" max="100"></label><label>Geräusche<input type="range" id="fx" max="100"></label>
@@ -45,8 +48,8 @@
     <div>Grafik<span id="gfx" class="pick"><button data-v="auto">auto</button><button data-v="schnell">schnell</button><button data-v="mittel">mittel</button><button data-v="hoch">schön</button></span></div>
     <div>Vibration<span id="buzz" class="pick"><button data-v="true">an</button><button data-v="false">aus</button></span></div>
   </div></section>
-<section id="pause" class="screen card"><h2 id="pt"></h2><p id="pg"></p><button id="resume" class="big">Weiter</button><nav><button id="restart">Neu starten</button><button id="quit">Zum Menü</button></nav></section>
-<section id="end" class="screen card"><div id="three"></div><h2 id="head"></h2><ul id="facts"></ul><p id="note"></p><button id="next" class="big">Nächstes Meer</button><nav><button id="retry">Nochmal</button><button id="home">Menü</button></nav></section>
+<section id="pause" class="screen card"><h2 id="pt"></h2><ul id="rules"></ul><button id="resume" class="big">Weiter</button><nav><button id="restart">Neu starten</button><button id="quit">Nach Hause</button></nav></section>
+<section id="end" class="screen card"><div id="three"></div><h2 id="head"></h2><ul id="facts"></ul><p id="moved"></p><p id="note"></p><nav id="nx"><button id="next" class="big">Nächstes Meer</button><button id="retry">Nochmal</button><button id="homeb">Nach Hause</button></nav></section>
 <div id="toast" role="status"></div>
 <script type="module" src="js/main.js"></script>
 </body>

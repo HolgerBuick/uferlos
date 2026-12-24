@@ -1,0 +1,20 @@
+// Die Heimatinsel: Wer gerettet ist, wohnt hier. Gebaeude helfen im Spiel.
+import { create, rnd, LAND, WATER, C } from './sim.js';
+export const BUILD = [
+  { id: 'seil', m: 'hut', icon: '🧵', name: 'Seilerei', text: 'Deine Schnur wird länger', cost: [30, 140, 320] },
+  { id: 'eis', m: 'igloo', icon: '❄️', name: 'Eiskeller', text: 'Zu Beginn sind die Seetiere eingefroren', cost: [80, 200, 380] },
+  { id: 'markt', m: 'mill', icon: '🐚', name: 'Windmühle', text: 'Du bekommst mehr Muscheln', cost: [100, 240, 420] },
+  { id: 'herz', m: 'tent', icon: '❤️', name: 'Kräuterzelt', text: 'Ein Herz mehr', cost: [150, 450] },
+  { id: 'schild', m: 'icecastle', icon: '🛡️', name: 'Schutzburg', text: 'Der erste Treffer in jedem Meer tut nichts', cost: [400] },
+];
+export const boon = b => ({ rope: (b.seil || 0) * 4, calm: [0, 5, 8, 12][b.eis || 0], market: (b.markt || 0) * .25, shield: !!b.schild });
+export const cheapest = save => { const l = BUILD.filter(b => (save.build[b.id] || 0) < b.cost.length).map(b => b.cost[save.build[b.id] || 0]); return l.length ? Math.min(...l) : Infinity; };
+const SLOT = [[-.5, -.42], [.52, -.36], [.02, -.72], [-.6, .3], [.6, .28]];
+// folk: gerettete Freunde als Buchstaben, pearls 0 bis 5: Sonnenperlen
+export function home(folk, build, pearls, neu) {
+  const n = folk.length, r = 2.1 + Math.sqrt(n) * .5 + Object.keys(build).length * .4, D = 34, s = create({ name: 'Heimat', w: D, h: D, land: [[0, 0, r]], shape: 'rund', world: 0 }, { seed: 7 });
+  s.home = true; s.mood = pearls / 5; s.view = r * 2 + 4.2; s.p.y += r * .35; s.p.sy = s.p.y; const mid = s.W / 2;
+  s.builds = BUILD.filter(b => build[b.id]).map(b => { const [x, y] = SLOT[BUILD.indexOf(b)], k = r * .86; return { m: b.m, x: mid + x * k, y: mid + y * k, size: (b.m === 'mill' ? .62 : b.m === 'icecastle' ? .8 : 1.1) * (1 + build[b.id] * .22), neu: neu === b.id }; });
+  const show = folk.slice(-46); for (const t of show) { let x = mid, y = mid; for (let k = 0; k < 30; k++) { const a = rnd(s) * 6.283, d = Math.sqrt(rnd(s)) * (r - .7); x = mid + Math.cos(a) * d; y = mid + Math.sin(a) * d; if (s.builds.every(b => Math.hypot(b.x - x, b.y - y) > 1.2) && Math.hypot(s.p.x - x, s.p.y - y) > .8) break; } s.folk.push({ id: s.nextId++, t, x, y, home: true }); }
+  return s;
+}
