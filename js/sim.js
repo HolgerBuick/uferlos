@@ -25,11 +25,12 @@ const SHAPES = {
   welle: (x, y) => Math.abs(x + .28 * Math.sin(y * 4.2)) < .68 && Math.abs(y) < .98, sanduhr: (x, y) => Math.abs(y) < .98 && Math.abs(x) < .4 + .58 * y * y,
 };
 // boon: Hilfen von der Heimatinsel { rope, calm, shield, market }
-export function create(L, { seed = 1, hearts = CFG.hearts, boon = {} } = {}) {
+export function create(L, { seed = 1, hearts = CFG.hearts, boon = {}, flip = false } = {}) {
+  const turn = l => l?.map(q => q.length === 3 && typeof q[0] === 'string' ? [q[0], q[2], q[1]] : [q[1], q[0], q[2]]); if (flip) L = { ...L, w: L.h, h: L.w, land: turn(L.land), rocks: turn(L.rocks), friends: turn(L.friends) };   // Querformat
   const w = Math.round((L.w + 2) / C), h = Math.round((L.h + 2) / C), s = { name: L.name, world: L.world || 0, w, h, W: w * C, H: h * C, g: new Uint8Array(w * h), rng: seed | 0, t: 0, status: 'play', goal: L.boss ? L.goal || 75 : 0, par: L.par || 0, loops: 0, wait: true, calm: boon.calm || 0, shield: !!boon.shield, market: 1 + (boon.market || 0), home: false, max: (L.thread || 30) + (boon.rope || 0), pct: 0, total: 0, land: 0, shell: 0, hearts, hits: 0, caught: 0, best: 0,
     p: { x: 0, y: 0, a: -Math.PI / 2, v: 0, out: false, sx: 0, sy: 0, inv: 1, fast: 0, long: 0 }, line: [], len: 0, fuse: null, foes: [], friends: [], folk: [], items: [], bombs: [], freeze: 0, nextItem: 7, boss: !!L.boss, crabs: L.crabs || 0, crabT: L.crabs ? 20 : 1e9, nextId: 1, ver: 0, events: [] };
   const f = SHAPES[L.shape || 'rund'], cx = s.W / 2, cy = s.H / 2;
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const x = (i + .5) * C, y = (j + .5) * C, u = (x - cx) / (L.w / 2), v = (y - cy) / (L.h / 2); let k = f(u, v) ? WATER : REEF; for (const [a, b, r] of L.rocks || []) if (Math.hypot(x - cx - a * L.w / 2, y - cy - b * L.h / 2) < r) k = REEF; if (k === WATER) s.total++; for (const [a, b, r] of L.land) if (k === WATER && Math.hypot(x - cx - a * L.w / 2, y - cy - b * L.h / 2) < r) k = LAND; s.g[j * w + i] = k; }
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const x = (i + .5) * C, y = (j + .5) * C, u = (x - cx) / (L.w / 2), v = (y - cy) / (L.h / 2); let k = (flip ? f(v, u) : f(u, v)) ? WATER : REEF; for (const [a, b, r] of L.rocks || []) if (Math.hypot(x - cx - a * L.w / 2, y - cy - b * L.h / 2) < r) k = REEF; if (k === WATER) s.total++; for (const [a, b, r] of L.land) if (k === WATER && Math.hypot(x - cx - a * L.w / 2, y - cy - b * L.h / 2) < r) k = LAND; s.g[j * w + i] = k; }
   const [a, b] = L.land[0]; Object.assign(s.p, { x: cx + a * L.w / 2, y: cy + b * L.h / 2 }); s.p.sx = s.p.x; s.p.sy = s.p.y; count(s);
   for (const [t, n] of Object.entries(L.foes || {})) for (let k = 0; k < n; k++) addFoe(s, t);
   for (const [t, x, y] of L.friends || []) s.friends.push({ id: s.nextId++, t, x, y });

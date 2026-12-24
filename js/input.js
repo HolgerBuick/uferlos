@@ -20,7 +20,7 @@ export function createInput(stage, { at, world, miss }) {
     const x = v[0] - p.x, y = v[1] - p.y, n = Math.hypot(x, y); if (id === null && !path.length) v = null; if (n < .004) return {}; const k = Math.min(1, V * 1.05 * dt / n); return { dx: x * k, dy: y * k };
   }
   return {
-    set active(w) { on = w; clear(); }, get grip() { return id === null ? null : [lx, ly]; }, get keys() { return keys; }, slide() { if (id !== null) mark(); },
+    set active(w) { on = w; clear(); }, get grip() { return id === null ? null : [lx, ly]; }, get keys() { return keys; },
     stop() { drop(false); path = []; v = null; lifted = false; }, get lifted() { return lifted && !path.length; }, settle() { lifted = false; },
     read(p, dt) {
       const h = (...l) => l.some(k => held.has(k)); let x = h('KeyD', 'ArrowRight') - h('KeyA', 'ArrowLeft'), y = h('KeyS', 'ArrowDown') - h('KeyW', 'ArrowUp'); if (x || y) return { mx: x, my: y };

@@ -1,5 +1,7 @@
 // Vorgaben fuer die Meere. who: Freunde (k Kueken, s Schaf, f Fuchs, h Hund, b Baer, m Mine). Die Plaetze sucht tools/bake.mjs und schreibt sie in js/places.js.
 const M = (name, w, h, x) => ({ name, w, h, shape: 'rund', land: [[0, 0, 1.9]], thread: 34, ...x });
+// Hochkant wie ein Handy, damit das ganze Meer gross auf den Bildschirm passt; im Querformat dreht create() es um
+const tall = l => { const a = Math.sqrt(l.w * l.h); return { ...l, w: Math.min(24, Math.round(a * .76)), h: Math.min(39, Math.round(a * 1.2)) }; };
 export const SPECS = [
   M('Zwei Küken', 22, 24, { who: 'kk', foes: { jelly: 1 } }), M('Küken überall', 24, 28, { who: 'kkkk', foes: { jelly: 2 } }), M('Die Herde', 26, 30, { who: 'kkss', foes: { jelly: 2 } }), M('Haibucht', 28, 32, { shape: 'bohne', land: [[-.35, 0, 2]], who: 'kkkss', foes: { shark: 1, jelly: 1 } }), M('Drei Schafe', 28, 32, { shape: 'eckig', who: 'kksss', foes: { shark: 1, jelly: 2 } }),
   M('Der alte Krake', 28, 30, { boss: 1, foes: { kraken: 1 }, thread: 38 }),
@@ -8,11 +10,11 @@ export const SPECS = [
   M('Guter Hund', 28, 32, { who: 'kkfh', foes: { berg: 1, jelly: 1 } }), M('Treibeis', 30, 33, { who: 'kkffh', foes: { berg: 2 } }), M('Minenfeld', 30, 34, { who: 'kkfhmm', foes: { berg: 1, jelly: 2 } }), M('Walbucht', 30, 34, { shape: 'bohne', land: [[-.35, 0, 1.9]], who: 'kssfh', foes: { berg: 1, shark: 1 }, crabs: 1 }), M('Eisige Herde', 32, 34, { who: 'kkssfhm', foes: { berg: 2, shark: 1 } }),
   M('Eiskrake', 32, 32, { boss: 1, foes: { kraken: 1, berg: 1 }, thread: 38 }),
   M('Der Bär', 28, 32, { land: [[0, .3, 2]], who: 'kkb', foes: { vent: 1, jelly: 1 } }), M('Bär und Herde', 30, 34, { shape: 'sanduhr', land: [[0, .55, 2]], who: 'kssb', foes: { vent: 1, jelly: 1 } }), M('Brummige Bucht', 32, 34, { shape: 'bohne', land: [[-.4, .1, 2]], who: 'kkfhb', foes: { vent: 1, puffer: 1 } }), M('Glut und Minen', 32, 34, { who: 'ksssbmm', foes: { vent: 1, shark: 1 } }), M('Alle Freunde', 31, 34, { who: 'kksfhb', foes: { vent: 1, puffer: 1 }, crabs: 1 }),
-  M('Lavakrake', 32, 34, { shape: 'eckig', boss: 1, foes: { kraken: 1, puffer: 1 }, thread: 40 }),
+  M('Lavakrake', 32, 34, { shape: 'eckig', boss: 1, goal: 66, foes: { kraken: 1, puffer: 1 }, thread: 40 }),
   M('Lichterhafen', 32, 36, { shape: 'kreuz', who: 'kkssf', foes: { shark: 1, jelly: 2 }, crabs: 1 }), M('Neonherde', 32, 36, { who: 'ksssfh', foes: { shark: 1, puffer: 1 } }), M('Zwei Bären', 32, 36, { shape: 'acht', land: [[0, 0, 1.9]], who: 'kkbbf', foes: { shark: 1, jelly: 2 } }), M('Nachtwache', 34, 36, { shape: 'herz', land: [[0, .1, 2]], who: 'kkssfbm', foes: { shark: 2, puffer: 1 } }), M('Die letzten Sechs', 32, 35, { who: 'kkfhbmm', foes: { shark: 1, berg: 1, vent: 1 } }),
   M('König der Tiefe', 34, 36, { boss: 1, foes: { kraken: 1, shark: 1, jelly: 1 }, crabs: 1, thread: 42 }),
-].map((l, i) => ({ ...l, thread: l.boss ? l.thread : (l.who.length > 4 || /sss/.test(l.who) ? 40 : 35), world: i / 6 | 0 }));
+].map((l, i) => ({ ...tall(l), thread: l.boss ? l.thread : (l.who.length > 4 || /sss/.test(l.who) ? 40 : 35), world: i / 6 | 0 }));
 const W = ['kkk', 'kkss', 'kkfs s', 'kkffh', 'kssb', 'kkfhm', 'kkssf', 'kkfbh', 'ksssfm', 'kkkffh', 'kkssfb', 'kssfhbm', 'kkffhbm', 'kkbbfh'], Q = [['rund', [0, 0, 1.9]], ['eckig', [0, .05, 1.9]], ['bohne', [-.35, 0, 2]], ['welle', [0, 0, 1.9]], ['herz', [0, .1, 2]], ['ring', [0, .62, 2]], ['rund', [0, .3, 2]], ['acht', [0, 0, 1.9]]];
 const E = [{ jelly: 2 }, { jelly: 1, puffer: 1 }, { shark: 1, jelly: 1 }, { berg: 2, jelly: 1 }, { vent: 1, jelly: 2 }, { shark: 1, puffer: 2 }, { berg: 1, shark: 1, vent: 1 }, { shark: 2, puffer: 1 }];
 // Endlos und Tagesmeer nehmen reihum aus diesen Meeren
-export const ENDLESS = Array.from({ length: 42 }, (_, i) => { const d = i % 14, [shape, land] = Q[(i * 5 + (i / 14 | 0) * 3) % 8]; return M('Meer', 28 + Math.min(4, d / 2 | 0), 32 + Math.min(4, d / 3 | 0), { who: W[d].replace(' ', ''), thread: d > 7 ? 40 : 36, shape, land: [land], foes: E[Math.min(7, (d / 2 | 0) + i % 2)], crabs: d > 7 ? 1 : 0, world: (i * 3 + (i / 14 | 0)) % 5 }); });
+export const ENDLESS = Array.from({ length: 42 }, (_, i) => { const d = i % 14, [shape, land] = Q[(i * 5 + (i / 14 | 0) * 3) % 8]; return tall(M('Meer', 28 + Math.min(4, d / 2 | 0), 32 + Math.min(4, d / 3 | 0), { who: W[d].replace(' ', ''), thread: d > 7 ? 40 : 36, shape, land: [land], foes: E[Math.min(7, (d / 2 | 0) + i % 2)], crabs: d > 7 ? 1 : 0, world: (i * 3 + (i / 14 | 0)) % 5 })); });

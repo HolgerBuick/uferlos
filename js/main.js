@@ -29,7 +29,7 @@ function goHome(neu) {
 let after = null; function card(k) { const e = $('card'); if (k === 'story') { $('ch').textContent = 'Uferlos'; $('cp').innerHTML = ''; $('ct').innerHTML = 'Ein Sturm hat alle Inseln verschluckt. Nur dein kleiner Fels ist übrig.<br><br>Deine Freunde treiben auf Flößen im Meer. <b>Bau ihnen Land und hol sie nach Hause.</b>'; $('ok').textContent = 'Los geht’s'; after = () => { save.story = true; store(); level(0); }; } else { const [h, p, c, t] = RULES[k]; $('ch').textContent = h; $('cp').innerHTML = `<span class="${c}">${p}</span>`; $('ct').textContent = t; $('ok').textContent = 'Verstanden'; } show('card'); e.scrollTop = 0; }
 function news(L, then) { const l = L.boss ? ['boss'] : ['k', 's', 'f', 'h', 'm', 'b'].filter(t => L.friends.some(f => f[0] === t)), k = l.find(t => !save.seen[t]); if (!k) return then(); after = () => { save.seen[k] = true; store(); news(L, then); }; card(k); }
 const hearts = () => 3 + (save.build.herz || 0);
-function begin(L, seed, h, a, b) { reset(create(L, { seed, hearts: h, boon: boon(save.build) })); $('hud').classList.toggle('boss', !!s.goal); hud(true); news(L, () => { show('play'); banner(a, b, s.goal ? 'Nimm dem Kraken das Meer weg' : `Rette alle. Bestzahl: ${s.par} ${s.par > 1 ? 'Schnüre' : 'Schnur'}`); $('hand').hidden = !(mode === 'level' && idx === 0 && !save.stars[0]); }); }
+function begin(L, seed, h, a, b) { reset(create(L, { seed, hearts: h, boon: boon(save.build), flip: innerWidth > innerHeight })); $('hud').classList.toggle('boss', !!s.goal); hud(true); news(L, () => { show('play'); banner(a, b, s.goal ? 'Nimm dem Kraken das Meer weg' : `Rette alle. Bestzahl: ${s.par} ${s.par > 1 ? 'Schnüre' : 'Schnur'}`); $('hand').hidden = !(mode === 'level' && idx === 0 && !save.stars[0]); }); }
 function level(i) { mode = 'level'; idx = i; const L = LEVELS[i]; begin(L, 11 + i * 31 + (Math.random() * 1000 | 0), hearts(), (L.boss ? 'Krake ' : 'Meer ') + (i + 1), L.name); }
 function endless(n = 0) { if (!n) run = { hearts: hearts(), seed: Math.random() * 1000 | 0, shell: 0 }; mode = 'endless'; idx = n; begin(ocean(n, run.seed), run.seed + n, run.hearts, 'Endlos', 'Meer ' + (n + 1)); }
 function daily() { mode = 'daily'; const d = today(); begin({ ...POOL[(d * 7) % POOL.length] }, d, 3, 'Heute für alle gleich', 'Tagesmeer'); }
@@ -39,13 +39,11 @@ function map() { let h = ''; const css = c => '#' + c.toString(16).padStart(6, '
 function shop() { $('money').textContent = num(save.shell); $('shoplist').innerHTML = BUILD.map(b => { const n = save.build[b.id] || 0, c = b.cost[n]; return `<li><em>${b.icon}</em><div><b>${b.name}</b><span>${b.text}</span><i>${b.cost.map((_, i) => `<u class="${i < n ? 'on' : ''}"></u>`).join('')}</i></div>${c ? `<button data-b="${b.id}" ${save.shell < c ? 'disabled' : ''}>${c} 🐚</button>` : '<strong>fertig</strong>'}</li>`; }).join(''); show('shop'); }
 
 /* ---------- Anzeige ---------- */
-const mc = $('mini').getContext('2d'), DOT = { k: '#ffd52e', s: '#ffffff', f: '#ff7a1f', h: '#4b8dff', b: '#7a4a38', m: '#14182c' }; let mv = -1, base = null, hx = '';
+let hx = '';
 function hud(force) {
   const k = [s.hearts, s.shield, s.loops, s.friends.length].join(); if (force || k !== hx) { hx = k; $('hearts').innerHTML = '<i></i>'.repeat(Math.max(0, s.hearts)) + '<i class="off"></i>'.repeat(Math.max(0, (mode === 'daily' ? 3 : hearts()) - s.hearts)) + (s.shield ? '<b>🛡️</b>' : ''); $('ropes').innerHTML = s.goal ? '' : Array.from({ length: Math.max(s.par, s.loops) }, (_, i) => `<i class="${i < s.loops ? 'on' : ''}${i >= s.par ? ' more' : ''}"></i>`).join('');
     if (!s.goal) { const l = [...s.friends.map(f => [f, 0]), ...s.folk.map(f => [f, 1])].filter(([f]) => f.t !== 'm').sort((a, b) => a[0].id - b[0].id); $('crew').innerHTML = l.map(([f, ok]) => `<span class="${ok ? 'ok' : ''}">${ICON[f.t]}</span>`).join(''); } }
   if (s.goal) $('fill').style.width = Math.max(0, 100 - s.pct / s.goal * 100) + '%'; $('score').textContent = num(s.shell);
-  if (mv !== s.ver || force || !base) { mv = s.ver; base = new ImageData(s.w, s.h); const W = WORLDS[s.world], L = [W.low >> 16, W.low >> 8 & 255, W.low & 255], D = [W.deep >> 16, W.deep >> 8 & 255, W.deep & 255]; for (let i = 0; i < s.g.length; i++) { const g = s.g[i]; base.data.set([...(g === LAND ? L : D), g === REEF ? 0 : 235], i * 4); } $('mini').width = s.w; $('mini').height = s.h; }
-  mc.putImageData(base, 0, 0); mc.lineWidth = 3; mc.strokeStyle = '#fff'; mc.beginPath(); for (const q of s.line) mc.lineTo(q[0] / C, q[1] / C); mc.stroke(); const dot = (x, y, r, c) => { mc.fillStyle = c; mc.beginPath(); mc.arc(x / C, y / C, r, 0, 7); mc.fill(); }; for (const f of s.friends) { dot(f.x, f.y, 6.5, '#0d2338'); dot(f.x, f.y, 5, DOT[f.t]); } for (const e of s.foes) dot(e.x, e.y, e.t === 'kraken' ? 9 : 4, '#ff2f45'); dot(s.p.x, s.p.y, 7.5, '#fff'); dot(s.p.x, s.p.y, 4.5, '#123a55');
 }
 function pop(t, x, y, c = '') { const [a, b] = view.screen(x, y, 1.4), e = document.createElement('div'); e.className = 'pop ' + c; e.textContent = t; e.style.left = Math.min(innerWidth - 90, Math.max(90, a)) + 'px'; e.style.top = Math.max(130, Math.min(innerHeight - 80, b)) + 'px'; $('pops').append(e); setTimeout(() => e.remove(), 1300); }
 const buzz = p => { if (save.buzz) try { navigator.vibrate?.(p); } catch {} };
@@ -77,11 +75,11 @@ function frame(now) {
   if (screen === 'pause') dt = 0; let sim = dt; if (hold > 0) { hold -= dt; sim = 0; }
   if ((screen === 'play' || screen === 'home') && s.status === 'play') { acc = Math.min(acc + sim, .1); while (acc >= STEP) { const a = act(input.read(s.p, STEP)); prev.clear(); prev.set(0, [s.p.x, s.p.y]); for (const e of s.foes) prev.set(e.id, [e.x, e.y]); step(s, a); acc -= STEP; for (const e of s.events) { react(e); if (e.k === 'hurt' || e.k === 'snap' || e.k === 'streit') input.stop(); } if (s.status !== 'play') break; } if (input.takeStart()) pause(); if (s.p.out) { const n = s.len / 2 | 0; if (n > tick) audio.sfx({ k: 'tick', n: n - 1 }); tick = n; } else tick = 0; }
   else if (over) { over += dt; if (s.status === 'won' && Math.random() < dt * 4.5) view.firework(); if (over > (s.status === 'won' ? 2.3 : 1.1) && screen === 'play') finish(); }
-  audio.musicTick(s.fuse !== null ? 1 : s.p.out ? .35 : .12, s.freeze > 0 && !s.home); view.grip = input.grip;
-  view.draw(dt, s.status === 'play' ? acc / STEP : 1, prev); if (view.slid) input.slide(); marker(); if (!s.home) hud();
+  audio.musicTick(s.fuse !== null ? 1 : s.p.out ? .35 : .12, s.freeze > 0 && !s.home); 
+  view.draw(dt, s.status === 'play' ? acc / STEP : 1, prev); marker(); if (!s.home) hud();
 }
-// Ring um den Otter: hier anfassen
-function marker() { const [x, y] = view.screen(view.at[0], view.at[1], .3), e = $('grab'), t = `translate(${x}px,${y}px)`; e.style.transform = $('hand').style.transform = t; e.classList.toggle('held', !!input.grip); e.hidden = input.keys || s.status !== 'play' || !['play', 'home'].includes(screen); }
+// Ring um den Otter: nur im allerersten Meer und nach einem Tipp daneben
+function marker() { const [x, y] = view.screen(view.at[0], view.at[1], .3), e = $('grab'), t = `translate(${x}px,${y}px)`; e.style.transform = $('hand').style.transform = t; e.classList.toggle('show', !$('hand').hidden && !input.grip && screen === 'play'); }
 // Finger kurz vor dem Ufer hochgenommen: den letzten Meter schwimmt der Otter selbst
 function act(a) {
   if (!input.lifted) return a; const p = s.p; if (!p.out || s.len < 2) { input.settle(); return a; } const i = Math.floor(p.x / C), j = Math.floor(p.y / C); let b = null, bd = 1.3; for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) if (s.g[(j + y) * s.w + i + x] === LAND) { const X = (i + x + .5) * C - p.x, Y = (j + y + .5) * C - p.y, d = Math.hypot(X, Y); if (d < bd) { bd = d; b = [X, Y]; } }
