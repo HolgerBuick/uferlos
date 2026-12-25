@@ -91,4 +91,8 @@ h1{animation:title 4s ease-in-out infinite}@keyframes title{50%{transform:transl
 #badges u,#progress u{clip-path:none;display:block}
 #home nav:not(.low){gap:7px;flex-wrap:wrap;max-width:420px}#home nav:not(.low) button{padding:6px 10px;font-size:15px}
 @media (orientation:landscape) and (max-height:520px){#home nav:not(.low){display:inline-flex;margin-right:6px;vertical-align:top}}
+#undo{position:absolute;z-index:4;left:calc(12px + var(--l));bottom:calc(82px + var(--b));width:58px;height:52px;padding:0;font-size:29px;font-weight:800;line-height:1;border-radius:18px}#undo[hidden]{display:none}#undo.new{animation:glow .9s ease-in-out infinite alternate}body:not([data-screen=play]) #undo{display:none}
+#goal{display:flex;align-items:center;gap:11px;background:var(--paper);border-radius:16px;padding:7px 15px 8px 11px;margin:0 0 10px;font-size:16px;text-align:left;line-height:1.25;max-width:min(360px,92vw)}#goal:empty{display:none}#goal em{font-style:normal;font-size:29px}#goal small{display:block;color:var(--mute);font-size:13px}#goal i{display:block;width:190px;max-width:100%;height:8px;border-radius:5px;background:#dfe9ec;margin-top:4px;overflow:hidden}#goal u{display:block;height:100%;background:#3ecf8e;clip-path:none}
+#soft{margin-bottom:10px;background:var(--sun);box-shadow:0 4px 0 #c08a00}#soft[hidden]{display:none}
+@media (max-height:520px){#three i{width:36px!important;height:36px!important}#three div:nth-child(2) i{width:42px!important;height:42px!important}#end{padding-top:4px;padding-bottom:4px}#goal{margin-bottom:4px;font-size:14px;padding:3px 12px}#goal em{font-size:22px}#end #note{margin-bottom:5px}#soft{margin-bottom:4px;min-height:40px}}
 

@@ -9,7 +9,8 @@ export function unlock() {
   wet = ac.createGain(); const dl = ac.createDelay(1), fb = ac.createGain(), lp = ac.createBiquadFilter(); dl.delayTime.value = .46; fb.gain.value = .42; lp.frequency.value = 1500; wet.connect(music); wet.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); fb.connect(music);
   noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; next = ac.currentTime + .1; ac.resume().catch(() => {});
 }
-export function world(root) { shift = root; }
+export function world(root, m = 0) { shift = root; if (m !== mood) { mood = m; bar = 0; } }
+let mood = 0;
 let wet, vol = { music: .35, fx: .8 }, fxBus;
 export function volumes(m, f) { vol = { music: m, fx: f }; if (ac) { music.gain.setTargetAtTime(m * 1.2, ac.currentTime, .05); fxBus.gain.setTargetAtTime(f * 1.25, ac.currentTime, .05); } }
 export function mute(v) { muted = v; if (ac) out.gain.setTargetAtTime(v ? 0 : .8, ac.currentTime, .03); }
@@ -45,8 +46,17 @@ export function sfx(e) {
     case 'star': mal(R + 12 + e.n * 4, t, .25, .9); break;
   }
 }
-// Ruhige Musik: weite Akkorde und einzelne Toene mit Nachhall. Erst wenn es eng wird, kommt ein leiser Puls dazu.
-const CHORDS = [[36, 55, 60, 64], [41, 57, 60, 65], [33, 57, 60, 64], [43, 55, 59, 62], [36, 55, 62, 64], [41, 53, 60, 69], [38, 57, 60, 65], [43, 55, 60, 62]], BAR = 5.6; let bar = 0, plucks = [], seed = 5, pulse = 0;
+// Ruhige Musik: weite Akkorde und einzelne Toene mit Nachhall, dazu je Welt eine kleine Melodie. Erst wenn es eng wird, kommt ein leiser Puls dazu.
+// Vier Stimmungen: hell, vertraeumt, ernst, huepfend
+const SETS = [
+  [[36, 55, 60, 64], [41, 57, 60, 65], [33, 57, 60, 64], [43, 55, 59, 62], [36, 55, 62, 64], [41, 53, 60, 69], [38, 57, 60, 65], [43, 55, 60, 62]],
+  [[33, 55, 60, 64], [41, 57, 60, 64], [36, 55, 59, 64], [43, 55, 57, 62], [38, 57, 60, 65], [45, 57, 60, 64], [41, 55, 57, 60], [40, 55, 59, 62]],
+  [[33, 57, 60, 64], [29, 56, 60, 65], [31, 55, 58, 62], [28, 56, 59, 64]],
+  [[36, 55, 60, 64], [43, 55, 59, 62], [45, 57, 60, 64], [41, 57, 60, 65]],
+];
+// Melodien als [Schlag von 8, Halbtoene ueber dem Grundton]
+const TUNES = [[[0, 72], [1, 76], [2, 79], [4, 76], [5, 74], [6, 72]], [[0, 76], [3, 71], [4, 72], [6, 69]], [[0, 69], [2, 68], [4, 64]], [[0, 72], [1, 72], [2, 79], [3, 76], [4, 81], [5, 79], [6, 76], [7, 74]]];
+const BAR = 5.6; let bar = 0, plucks = [], seed = 5, pulse = 0;
 const luck = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 function pad(f, t, d, v) { for (const det of [-5, 5]) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = f; o.detune.value = det; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + d * .4); g.gain.linearRampToValueAtTime(0, t + d); o.connect(g); g.connect(music); o.start(t); o.stop(t + d + .05); } }
 function bell(f, t, v) { for (const [k, a, d] of [[1, 1, 2.6], [2, .25, 1.2], [3.01, .08, .6]]) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f * k; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * a, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g); g.connect(wet); o.start(t); o.stop(t + d + .05); } }
@@ -54,7 +64,7 @@ function bell(f, t, v) { for (const [k, a, d] of [[1, 1, 2.6], [2, .25, 1.2], [3
 export function musicTick(danger, focus) {
   if (!ac || ac.state !== 'running') return; heat += (danger - heat) * .012; filt.frequency.setTargetAtTime(focus ? 420 : 1700 + heat * 2600, ac.currentTime, .15);
   const now = ac.currentTime; if (next < now - 1) next = pulse = now + .1;
-  if (next < now + .3) { const c = CHORDS[bar++ % CHORDS.length]; c.forEach((n, i) => pad(hz(n + shift), next, BAR * 1.35, i ? .028 : .06)); const n = 1 + (luck() * 3 | 0); for (let i = 0; i < n; i++) plucks.push([hz(c[1 + (luck() * 3 | 0)] + shift + (luck() < .6 ? 12 : 0)), next + BAR * (i + luck() * .7) / n, .05 + luck() * .03]); next += BAR; }
+  if (next < now + .3) { const set = SETS[mood], c = set[bar % set.length]; c.forEach((n, i) => pad(hz(n + shift), next, BAR * 1.35, i ? .028 : .06)); const n = 1 + (luck() * 3 | 0); for (let i = 0; i < n; i++) plucks.push([hz(c[1 + (luck() * 3 | 0)] + shift + (luck() < .6 ? 12 : 0)), next + BAR * (i + luck() * .7) / n, .03 + luck() * .02]); if (bar % 4 >= 2) for (const [beat, note] of TUNES[mood]) plucks.push([hz(note + shift), next + BAR * beat / 8, bar % 4 === 2 ? .055 : .04]); bar++; next += BAR; }
   plucks = plucks.filter(([f, t, v]) => t > now + .15 || (bell(f, Math.max(t, now), v), false));
   while (pulse < now + .15) { if (heat > .42) { const v = Math.min(1, (heat - .42) * 2.2); tone(62, pulse, .32, .26 * v, 'sine', 40, music); tone(58, pulse + .19, .24, .14 * v, 'sine', 40, music); } pulse = Math.max(pulse + BAR / 6, now); }
 }

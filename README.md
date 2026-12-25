@@ -5,6 +5,7 @@ Spielen: https://holgerbuick.github.io/uferlos/
 Ein Sturm hat alle Inseln verschluckt. Ein Otter malt mit seiner Schnur neues Land ins Meer, rettet seine Freunde von ihren Flößen und holt sie auf die Heimatinsel.
 
 - **Vom Otter aus eine Spur aufs Wasser malen**, mit dem Daumen oder der Maus: Er schwimmt ihr nach. Am Ende der Spur kann man weitermalen. Dazu Pfeiltasten, WASD oder Gamepad.
+- **Ohne Frust:** ↩ nimmt den letzten Bogen zurück, 💡 zeigt aus fast jeder Lage einen geprüften Weg, und in den Einstellungen gibt es gemütliche Seetiere (kein Herz geht verloren).
 - **Zeigen statt erklären:** Eine Hand malt den ersten Bogen vor. Beim Malen zeigen Spur und Tiere sofort, ob es klappt (grün) oder nicht (rot). Tiere antippen zeigt, was sie mögen. 💡 malt aus jeder Lage den nächsten guten Bogen vor.
 - **Kleiderschrank:** Hüte und Schnüre für den Otter. Bewohner der Heimatinsel finden alle 20 Minuten Muscheln.
 - **Nachdenken:** Wer darf mit wem in einen Bogen? Schafe nur als ganze Herde, Fuchs nie mit Küken (außer der Hund ist dabei), der Bär nur allein, die Katze nie mit dem Hund, Pinguine genau zu zweit, die Entenmama nur mit allen Küken, Minen nie. Ziel ist die Bestzahl an Schnüren.

@@ -28,7 +28,7 @@
   <div id="mid"><div id="crew"></div><div id="bar"><i id="fill"></i><b>Krake</b></div></div>
   <div id="right"><span class="shell"><span id="score">0</span> 🐚</span><button id="pausebtn" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8.5 6v12M15.5 6v12"/></svg></button></div>
 </div>
-<button id="tip" aria-label="Tipp">💡<small></small></button>
+<button id="tip" aria-label="Tipp">💡<small></small></button><button id="undo" aria-label="Letzten Bogen zurücknehmen" hidden>↩</button>
 <div id="banner"></div><div id="say" role="status"></div><div id="hand" hidden>👆</div><div id="lesson"></div>
 
 <main id="home" class="screen">
@@ -49,10 +49,11 @@
   <div class="rows">
     <label>Musik<input type="range" id="music" max="100"></label><label>Geräusche<input type="range" id="fx" max="100"></label>
     <div>Grafik<span id="gfx" class="pick"><button data-v="auto">auto</button><button data-v="schnell">schnell</button><button data-v="mittel">mittel</button><button data-v="hoch">schön</button></span></div>
+    <div>Seetiere<span id="cozy" class="pick"><button data-v="false">flink</button><button data-v="true">gemütlich</button></span></div>
     <div>Vibration<span id="buzz" class="pick"><button data-v="true">an</button><button data-v="false">aus</button></span></div>
   </div></section>
 <section id="pause" class="screen card"><h2 id="pt"></h2><ul id="rules"></ul><button id="resume" class="big">Weiter</button><nav><button id="restart">Neu starten</button><button id="quit">Nach Hause</button></nav><nav><button id="sound">Einstellungen</button></nav></section>
-<section id="end" class="screen card"><div id="three"></div><h2 id="head"></h2><ul id="facts"></ul><p id="moved"></p><p id="note"></p><nav id="nx"><button id="next" class="big">Nächstes Meer</button><button id="brag">Ergebnis teilen</button><button id="retry">Nochmal</button><button id="homeb">Nach Hause</button></nav></section>
+<section id="end" class="screen card"><div id="three"></div><h2 id="head"></h2><ul id="facts"></ul><p id="moved"></p><p id="note"></p><div id="goal"></div><button id="soft" hidden>Mit gemütlichen Seetieren</button><nav id="nx"><button id="next" class="big">Nächstes Meer</button><button id="brag">Ergebnis teilen</button><button id="retry">Nochmal</button><button id="homeb">Nach Hause</button></nav></section>
 <div id="toast" role="status"></div>
 <script type="module" src="js/main.js"></script>
 </body>

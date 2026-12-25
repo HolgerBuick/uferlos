@@ -37,3 +37,17 @@ export function drive(s, plan, v = 9, pause = 0) {
     if (s.friends.length < n) break;
   } return s;
 }
+// Tipp im Spiel: Der Loeser rechnet grob, darum wird jeder Vorschlag mit den echten Regeln ausprobiert. Klappt er nicht,
+// wird das Meer gedreht oder gespiegelt noch einmal gerechnet (das Raster liegt dann anders).
+export function hintFor(s) {
+  const views = [[s, q => q], [turned(s), ([x, y]) => [y, x]], [mirrored(s, true), ([x, y]) => [s.W - x, y]], [mirrored(s, false), ([x, y]) => [x, s.H - y]], [mirrored(mirrored(s, true), false), ([x, y]) => [s.W - x, s.H - y]], [turned(mirrored(s, true)), ([x, y]) => [s.W - y, x]], [turned(mirrored(s, false)), ([x, y]) => [y, s.H - x]]]; let best = null;
+  for (const [view, back] of views) {
+    const z = solver(view, 4), p = z.solve()?.map(l => ({ ...l, path: l.path.map(back) })); if (!p?.length) continue;
+    const c = structuredClone(s); Object.assign(c, { foes: [], items: [], crabs: 0, crabT: 1e9, nextItem: 1e9 }); drive(c, p.slice(0, 1)); if (!(c.friends.length < s.friends.length && c.loops === s.loops + 1)) continue;
+    drive(c, p.slice(1)); const cost = c.status === 'won' ? c.loops : 100 + p.length;     // lieber ein Weg, der bis zum Ende aufgeht
+    if (!best || cost < best.cost) best = { p, cost }; if (cost === s.loops + z.min) break;
+  }
+  return best?.p || null;
+}
+const turned = s => { const W = s.H, H = s.W; const g = new Uint8Array(s.g.length); for (let j = 0; j < s.h; j++) for (let i = 0; i < s.w; i++) g[i * s.h + j] = s.g[j * s.w + i]; return { g, w: s.h, h: s.w, W, H, max: s.max, friends: s.friends.map(f => ({ t: f.t, x: f.y, y: f.x })) }; };
+const mirrored = (s, sideways) => { const g = new Uint8Array(s.g.length); for (let j = 0; j < s.h; j++) for (let i = 0; i < s.w; i++) g[j * s.w + i] = s.g[sideways ? j * s.w + s.w - 1 - i : (s.h - 1 - j) * s.w + i]; return { g, w: s.w, h: s.h, W: s.W, H: s.H, max: s.max, friends: s.friends.map(f => ({ t: f.t, x: sideways ? s.W - f.x : f.x, y: sideways ? f.y : s.H - f.y })) }; };
