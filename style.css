@@ -47,7 +47,7 @@ input[type=range]{appearance:none;-webkit-appearance:none;width:56%;height:34px;
 @media (orientation:landscape){h1{margin-top:0;font-size:clamp(60px,16vh,140px)}#home{align-items:flex-start;text-align:left;padding-left:calc(5vw + var(--l));padding-bottom:calc(5vh + var(--b))}#home nav{justify-content:flex-start}#home .big{text-align:left}}
 @media (max-width:560px){#hud{grid-template-columns:auto 1fr auto;gap:10px}#left{width:96px}#hearts{gap:3px}#hearts i,#hearts b{zoom:.84}#right{flex-direction:column;align-items:flex-end;gap:8px}#pausebtn{order:-1}}
 @media (max-height:520px){.card{justify-content:center}#three i{width:46px;height:46px}#three div:nth-child(2) i{width:56px;height:56px}.big{min-height:56px;font-size:23px}.card h2{font-size:38px}#facts{margin:8px 0 5px}nav{margin-top:12px}h1{font-size:64px}#home p{font-size:16px;margin-top:9px}}
-@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+@media (prefers-reduced-motion:reduce){h1,.screen,.new,#go::after,#three::before,#three i,#shoplist li,#badges li,#badges button,#map .big,#grab.show i,#emo span{animation:none!important}}
 
 #mid{min-width:0}#crew{display:flex;flex-wrap:wrap;justify-content:center;gap:3px}#crew span{font-size:23px;line-height:1;width:36px;height:36px;display:grid;place-items:center;background:rgba(18,58,85,.62);border-radius:12px}#crew .ok{background:#5fcf4a;box-shadow:0 0 0 2.5px #fff}.boss #crew{display:none}#hud:not(.boss) #bar{display:none}
 #stats{display:flex;gap:8px;margin-top:10px;font-size:19px}#stats>span{background:var(--ink);color:#fff;border-radius:13px;padding:4px 13px;display:flex;gap:6px;align-items:center}
@@ -108,3 +108,5 @@ h1{animation:title 4s ease-in-out infinite}@keyframes title{50%{transform:transl
 .screen{animation:appear-screen .24s ease-out}@keyframes appear-screen{from{opacity:0}}#map .big,#shoplist li,#badges li{animation:rise .3s ease-out both}#shoplist li:nth-child(2),#badges li:nth-child(2){animation-delay:.04s}#shoplist li:nth-child(3),#badges li:nth-child(3){animation-delay:.08s}#shoplist li:nth-child(4),#badges li:nth-child(4){animation-delay:.12s}#shoplist li:nth-child(n+5),#badges li:nth-child(n+5){animation-delay:.16s}@keyframes rise{from{opacity:0;translate:0 14px}}
 #emo .gift span{font-size:19px;padding:4px 5px;border-radius:12px}
 @media (max-width:350px){#home #menu button{font-size:12px!important}#menu{gap:5px!important}}
+#tip.think{animation:glow .35s ease-in-out infinite alternate}
+.story .face{width:96px;height:96px;vertical-align:middle;animation:rise .4s ease-out both}.story .face+.face{margin-left:-8px}

@@ -22,6 +22,7 @@ Ein Sturm hat alle Inseln verschluckt. Ein Otter malt mit seiner Schnur neues La
 | `js/sim.js` | Spielregeln, ohne Browser und Uhr; der Zustand ist reine Daten (Grundlage für späteres Zusammenspiel) |
 | `js/specs.js`, `places.js`, `levels.js` | Vorgaben der Meere, berechnete Plätze, fertige Liste |
 | `js/plan.js` | Löser: beweist die Bestzahl und rechnet die Tipps |
+| `js/hint.js` | rechnet den 💡-Tipp nebenbei |
 | `js/home.js` | Heimatinsel und Gebäude |
 | `js/voyage.js`, `book.js`, `portraits.js` | Seekarte, Logbuch und Tierbilder |
 | `js/bot.js` | spielt die Kraken-Meere in den Prüfungen |
