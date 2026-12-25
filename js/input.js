@@ -3,9 +3,9 @@
 const V = 10, HURRY = .55, TOP = 17, GRIP = 58;                  // Tempo in Feldern je Sekunde, schneller bei viel Vorsprung; Griffweite in Pixeln
 // at() liefert die Stelle des Otters auf dem Bildschirm, screen und world rechnen Feld und Pixel um, miss() meldet danebengetippt
 export function createInput(stage, { at, screen, world, miss, first }) {
-  const held = new Set(); let id = null, lx = 0, ly = 0, ox = 0, oy = 0, on = false, start = false, padStart = false, path = [], v = null, lifted = false, keys = false;
+  const held = new Set(); let id = null, lx = 0, ly = 0, ox = 0, oy = 0, on = false, padStart = false, padA = false, path = [], v = null, lifted = false, keys = false;
   const drop = l => { if (id !== null) lifted = l; id = null; }, clear = () => { held.clear(); drop(false); path = []; v = null; lifted = false; };
-  addEventListener('keydown', e => { if (!on || e.metaKey || e.ctrlKey || e.altKey) return; if (/^(Arrow|Space|Key[WASD])/.test(e.code)) { held.add(e.code); keys = true; drop(false); path = []; v = null; e.preventDefault(); } }); addEventListener('keyup', e => held.delete(e.code)); addEventListener('blur', clear);
+  addEventListener('keydown', e => { if (!on || e.metaKey || e.ctrlKey || e.altKey || e.code === 'Space' && e.target.tagName === 'BUTTON') return; if (/^(Arrow|Space|Key[WASD])/.test(e.code)) { held.add(e.code); keys = true; drop(false); path = []; v = null; e.preventDefault(); } }); addEventListener('keyup', e => held.delete(e.code)); addEventListener('blur', clear);
   stage.addEventListener('contextmenu', e => e.preventDefault());
   const mark = () => { const q = world(lx + ox, ly + oy), l = path[path.length - 1] || v, n = l ? Math.hypot(q[0] - l[0], q[1] - l[1]) : 0; if (!l || n > .05) path.push([q[0], q[1], (l?.[2] || 0) + n]); };
   // Ein neuer Finger auf dem Otter uebernimmt immer, damit nie ein haengender Finger die Steuerung sperrt
@@ -25,7 +25,9 @@ export function createInput(stage, { at, screen, world, miss, first }) {
     read(p, dt) {
       const h = (...l) => l.some(k => held.has(k)); let x = h('KeyD', 'ArrowRight') - h('KeyA', 'ArrowLeft'), y = h('KeyS', 'ArrowDown') - h('KeyW', 'ArrowUp'); if (x || y) return { mx: x, my: y };
       const f = follow(p, dt); if (f) return f;
-      const g = [...(navigator.getGamepads?.() || [])].find(g => g?.connected); if (g) { const b = g.buttons, s = !!b[9]?.pressed; if (s && !padStart) start = true; padStart = s; x = (b[15]?.pressed || 0) - (b[14]?.pressed || 0) || g.axes[0]; y = (b[13]?.pressed || 0) - (b[12]?.pressed || 0) || g.axes[1]; if (Math.hypot(x, y) > .25) { keys = true; return { mx: x, my: y }; } } return {};
-    }, takeStart() { const s = start; start = false; return s; },
+      const g = [...(navigator.getGamepads?.() || [])].find(g => g?.connected); if (g) { const b = g.buttons; x = (b[15]?.pressed || 0) - (b[14]?.pressed || 0) || g.axes[0]; y = (b[13]?.pressed || 0) - (b[12]?.pressed || 0) || g.axes[1]; if (Math.hypot(x, y) > .25) { keys = true; return { mx: x, my: y }; } } return {};
+    },
+    // Start und A am Gamepad: einmal je Druck, in jedem Bildschirm
+    poll() { const g = [...(navigator.getGamepads?.() || [])].find(g => g?.connected), s = !!g?.buttons[9]?.pressed, a = !!g?.buttons[0]?.pressed, r = { start: s && !padStart, a: a && !padA }; padStart = s; padA = a; return r; },
   };
 }

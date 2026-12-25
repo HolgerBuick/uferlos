@@ -110,3 +110,7 @@ h1{animation:title 4s ease-in-out infinite}@keyframes title{50%{transform:transl
 @media (max-width:350px){#home #menu button{font-size:12px!important}#menu{gap:5px!important}}
 #tip.think{animation:glow .35s ease-in-out infinite alternate}
 .story .face{width:96px;height:96px;vertical-align:middle;animation:rise .4s ease-out both}.story .face+.face{margin-left:-8px}
+/* Flache Bildschirme: Pause und Einstellungen bleiben erreichbar */
+#pause,#opts{overflow-y:auto;touch-action:pan-y}#pause{justify-content:safe center;pointer-events:auto}.rows{padding-bottom:12px}#opts>*{flex:none}
+@media (orientation:landscape) and (max-height:520px){#pause{padding-top:8px;padding-bottom:8px}#pause h2{font-size:34px}#rules{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:720px;margin:6px 0!important}#pause .big{min-height:50px}#pause nav{margin-top:10px}.rows{grid-template-columns:1fr 1fr;max-width:760px;margin-top:10px;gap:8px}}
+#nogl{position:fixed;inset:auto 16px 30%;z-index:20;background:var(--paper);color:var(--ink);border-radius:18px;padding:18px;text-align:center}

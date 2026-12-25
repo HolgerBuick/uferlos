@@ -1,10 +1,10 @@
 // Alle Klaenge entstehen im Browser.
-let ac = null, out, music, filt, noise, muted = false, shift = 0, next = 0, heat = 0;
+let ac = null, out, music, filt, noise, shift = 0, next = 0, heat = 0;
 const hz = n => 440 * 2 ** ((n - 69) / 12);
 export function unlock() {
-  if (ac) { if (ac.state === 'suspended') ac.resume().catch(() => {}); return; }
+  if (ac) { if (ac.state !== 'running') ac.resume().catch(() => {}); return; }
   try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
-  const comp = ac.createDynamicsCompressor(); comp.connect(ac.destination); out = ac.createGain(); out.gain.value = muted ? 0 : .8; out.connect(comp);
+  const comp = ac.createDynamicsCompressor(); comp.connect(ac.destination); out = ac.createGain(); out.gain.value = .8; out.connect(comp);
   filt = ac.createBiquadFilter(); filt.type = 'lowpass'; filt.frequency.value = 9000; music = ac.createGain(); music.gain.value = vol.music * 1.2; fxBus = ac.createGain(); fxBus.gain.value = vol.fx * 1.25; fxBus.connect(out); music.connect(filt); filt.connect(out);
   wet = ac.createGain(); const dl = ac.createDelay(1), fb = ac.createGain(), lp = ac.createBiquadFilter(); dl.delayTime.value = .46; fb.gain.value = .42; lp.frequency.value = 1500; wet.connect(music); wet.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); fb.connect(music);
   noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; next = ac.currentTime + .1; ac.resume().catch(() => {});
@@ -13,7 +13,6 @@ export function world(root, m = 0) { shift = root; if (m !== mood) { mood = m; b
 let mood = 0;
 let wet, vol = { music: .35, fx: .8 }, fxBus;
 export function volumes(m, f) { vol = { music: m, fx: f }; if (ac) { music.gain.setTargetAtTime(m * 1.2, ac.currentTime, .05); fxBus.gain.setTargetAtTime(f * 1.25, ac.currentTime, .05); } }
-export function mute(v) { muted = v; if (ac) out.gain.setTargetAtTime(v ? 0 : .8, ac.currentTime, .03); }
 export function sleep(v) { if (ac) (v ? ac.suspend() : ac.resume()).catch(() => {}); }
 function tone(f, t, d, vol, type = 'triangle', to = f, dest = fxBus) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to !== f) o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g); g.connect(dest); o.start(t); o.stop(t + d + .02); }
 function hiss(t, d, vol, f, q = 1, type = 'bandpass', to = f, dest = fxBus) { const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f, t); if (to !== f) b.frequency.exponentialRampToValueAtTime(to, t + d); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(b); b.connect(g); g.connect(dest); s.start(t, Math.random() * .5); s.stop(t + d + .02); }
