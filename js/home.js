@@ -20,7 +20,7 @@ const SLOT = [[-.5, -.42], [.52, -.36], [.02, -.72], [-.6, .3], [.6, .28], [-.04
 export function home(folk, build, pearls, neu) {
   const n = folk.length, r = 2.1 + Math.sqrt(n) * .5 + Object.keys(build).length * .4, D = 34, s = create({ name: 'Heimat', w: D, h: D, land: [[0, 0, r]], shape: 'rund', world: 0 }, { seed: 7 });
   s.home = true; s.mood = Math.min(1, pearls / 5); s.view = r * 2 + 4.2; s.p.y += r * .35; s.p.sy = s.p.y; const mid = s.W / 2;
-  s.builds = BUILD.filter(b => build[b.id]).map(b => { const [x, y] = SLOT[BUILD.indexOf(b)], k = r * .86; return { m: b.m, x: mid + x * k, y: mid + y * k, size: (b.m === 'mill' ? .62 : b.m === 'icecastle' ? .8 : 1.1) * (1 + build[b.id] * .22), neu: neu === b.id }; });
+  s.builds = BUILD.filter(b => build[b.id]).map(b => { const [x, y] = SLOT[BUILD.indexOf(b)], k = r * .86; return { m: b.m, x: mid + x * k, y: mid + y * k, size: (b.m === 'mill' ? .62 : b.m === 'icecastle' ? .8 : b.m === 'lighthouse' ? .65 : 1.1) * (1 + build[b.id] * .22), neu: neu === b.id }; });
   const show = folk.length > 46 ? Array.from({ length: 46 }, (_, i) => folk[Math.floor(i * folk.length / 46)]) : folk;   // bunt gemischt
   for (const t of show) { let x = mid, y = mid; for (let k = 0; k < 30; k++) { const a = rnd(s) * 6.283, d = Math.sqrt(rnd(s)) * (r - .7); x = mid + Math.cos(a) * d; y = mid + Math.sin(a) * d; if (s.builds.every(b => Math.hypot(b.x - x, b.y - y) > 1.2) && Math.hypot(s.p.x - x, s.p.y - y) > .8) break; } s.folk.push({ id: s.nextId++, t, x, y, home: true }); }
   return s;
