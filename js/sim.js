@@ -7,10 +7,11 @@ export const FOES = {
   jelly: { r: .5, v: 3.1, pts: 100, name: 'Qualle' }, shark: { r: .5, v: 3.3, pts: 250, name: 'Hai' }, puffer: { r: .45, v: 2.4, pts: 200, name: 'Kugelfisch' },
   crab: { r: .4, v: 3.7, pts: 200, name: 'Krabbe' }, berg: { r: 1.05, v: 1.5, pts: 300, name: 'Eisberg' }, vent: { r: .8, v: 0, pts: 400, name: 'Feuerschlot' }, kraken: { r: 1.25, v: 2.7, pts: 2000, name: 'Krake' },
 };
-// Freunde: k Kueken, s Schaf, f Fuchs, h Hund, b Baer; m ist eine Mine
+// Freunde: k Kueken, s Schaf, f Fuchs, h Hund, b Baer, c Katze, p Pinguin, e Entenmama; m ist eine Mine
 export function verdict(list, all) {
   const n = (l, t) => l.filter(q => q.t === t).length; if (n(list, 'm')) return 'm'; if (n(list, 's') && n(list, 's') < n(all, 's')) return 's';
-  if (n(list, 'b') && list.length > 1) return 'b'; if (n(list, 'f') && n(list, 'k') && !n(list, 'h')) return 'f'; return '';
+  if (n(list, 'b') && list.length > 1) return 'b'; if (n(list, 'f') && n(list, 'k') && !n(list, 'h')) return 'f';
+  if (n(list, 'c') && n(list, 'h')) return 'c'; if (n(list, 'p') && n(list, 'p') !== 2) return 'p'; if (n(list, 'e') && n(list, 'k') < n(all, 'k')) return 'e'; return '';
 }
 export const rnd = s => { s.rng = (s.rng + 0x6D2B79F5) | 0; let t = Math.imul(s.rng ^ s.rng >>> 15, 1 | s.rng); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const at = (s, x, y) => { const a = Math.floor(x / C), b = Math.floor(y / C); return a < 0 || b < 0 || a >= s.w || b >= s.h ? REEF : s.g[b * s.w + a]; };
@@ -23,6 +24,7 @@ const SHAPES = {
   ring: (x, y) => { const d = Math.hypot(x, y); return d < 1 && d > .27; }, kreuz: (x, y) => Math.abs(x) < .98 && Math.abs(y) < .98 && (Math.abs(x) < .52 || Math.abs(y) < .52),
   bohne: (x, y) => x * x + y * y < 1 && Math.hypot(x - 1.02, y) > .52, herz: (x, y) => { const X = x * 1.12, Y = -y * 1.12 + .12; return (X * X + Y * Y - .82) ** 3 - 1.3 * X * X * Y ** 3 < 0; },
   welle: (x, y) => Math.abs(x + .28 * Math.sin(y * 4.2)) < .68 && Math.abs(y) < .98, sanduhr: (x, y) => Math.abs(y) < .98 && Math.abs(x) < .4 + .58 * y * y,
+  klee: (x, y) => [[.42, .42], [-.42, .42], [.42, -.42], [-.42, -.42]].some(([a, b]) => Math.hypot(x - a, y - b) < .57) || Math.hypot(x, y) < .5, stern: (x, y) => Math.hypot(x, y) < .84 + .16 * Math.cos(5 * Math.atan2(x, -y)),
 };
 // boon: Hilfen von der Heimatinsel { rope, calm, shield, market }
 export function create(L, { seed = 1, hearts = CFG.hearts, boon = {}, flip = false, chest = false } = {}) {
@@ -76,7 +78,7 @@ function close(s, lasso) {
 // Vorschau: Was passiert, wenn der Otter diese Spur schwimmt? ok und bad sind Nummern von Freunden, done: die Spur ist schon am Ufer.
 export function preview(s, trail) {
   const q = { ...s, g: s.g.slice() }, ord = { ...s.order }, idx = (x, y) => Math.floor(y / C) * s.w + Math.floor(x / C), ok = []; let list = s.friends, out = s.p.out, len = s.len, bad = null, done = false, x = s.p.x, y = s.p.y, land = 0;
-  const settle = () => { const { lab, keep, spot } = basin(q), inn = list.filter(o => !keep.has(spot(o))), why = inn.length ? verdict(inn, list) : ''; out = false; if (why) { bad = { why, ids: (why === 's' ? list.filter(o => o.t === 's' && !inn.includes(o)) : why === 'm' ? inn.filter(o => o.t === 'm') : why === 'f' ? inn.filter(o => 'fk'.includes(o.t)) : inn).map(o => o.id) }; return; } ok.push(...inn.map(o => o.id)); list = list.filter(o => !inn.includes(o)); for (let i = 0; i < q.g.length; i++) if (q.g[i] === LINE || q.g[i] === WATER && !keep.has(lab[i])) { q.g[i] = LAND; land++; } };
+  const settle = () => { const { lab, keep, spot } = basin(q), inn = list.filter(o => !keep.has(spot(o))), why = inn.length ? verdict(inn, list) : ''; out = false; if (why) { const of = k => inn.filter(o => k.includes(o.t)); bad = { why, ids: (why === 's' ? list.filter(o => o.t === 's' && !inn.includes(o)) : why === 'm' ? of('m') : why === 'f' ? of('fk') : why === 'c' ? of('ch') : why === 'p' ? of('p') : why === 'e' ? [...of('e'), ...list.filter(o => o.t === 'k' && !inn.includes(o))] : inn).map(o => o.id) }; return; } ok.push(...inn.map(o => o.id)); list = list.filter(o => !inn.includes(o)); for (let i = 0; i < q.g.length; i++) if (q.g[i] === LINE || q.g[i] === WATER && !keep.has(lab[i])) { q.g[i] = LAND; land++; } };
   const go = (X, Y) => { const n = Math.max(1, Math.ceil(Math.hypot(X - x, Y - y) / .1)), x0 = x, y0 = y; for (let k = 1; k <= n && !bad; k++) { const a = x0 + (X - x0) * k / n, b = y0 + (Y - y0) * k / n, i = idx(a, b), c = at(s, a, b) === REEF ? REEF : q.g[i]; len += Math.hypot(X - x0, Y - y0) / n; if (c === LAND) { if (out) { settle(); done = true; } } else if (c !== REEF) { if (!out) { out = true; len = 0; } done = false; const e = idx(a, y); if (q.g[e] === WATER) { q.g[e] = LINE; ord[e] ??= len; } if (c === WATER) { q.g[i] = LINE; ord[i] = len; } else if (c === LINE && len - (ord[i] ?? 0) > CFG.loop * C) { settle(); done = true; } } x = a; y = b; } };
   for (const [a, b] of trail) go(a, b);
   if (out && !bad) { let b = null, bd = 1e9; for (let i = 0; i < q.g.length; i++) if (q.g[i] === LAND) { const X = (i % s.w + .5) * C, Y = ((i / s.w | 0) + .5) * C, d = Math.hypot(X - x, Y - y); if (d < bd) { bd = d; b = [X, Y]; } } if (b) go(...b); done = bd < 1.2; }
@@ -147,7 +149,7 @@ function foe(s, e, dt) {
   if (e.t === 'vent') { if (e.cd <= 0) { e.cd = 7.5; for (let k = 0; k < 2; k++) { let x = p.x + (rnd(s) - .5) * 5, y = p.y + (rnd(s) - .5) * 5; if (k) for (let q = 0; q < 40; q++) { const X = rnd(s) * s.W, Y = rnd(s) * s.H; if (at(s, X, Y) === LAND) { x = X; y = Y; break; } } if (at(s, x, y) !== REEF) s.bombs.push({ id: s.nextId++, x, y, fx: e.x, fy: e.y, r: 1.1, left: 2.1, max: 2.1, burn: s.land > s.total * .06 }); } s.events.push({ k: 'spit', x: e.x, y: e.y }); } return; }
   if (e.t === 'kraken') {
     const a = Math.atan2(e.vy, e.vx) + Math.sin(s.t * .9 + e.ph) * 1.1 * dt, v = F.v * (1 + s.pct / 90); e.vx = Math.cos(a) * v; e.vy = Math.sin(a) * v;
-    if (e.cd <= 0) { const k = s.world; e.cd = 4.6 - s.pct / 40; if (k === 1 || k === 4 || k === 0 && e.n) for (let i = 0; i < 3; i++) s.bombs.push({ id: s.nextId++, x: p.x + (i ? (rnd(s) - .5) * 5 : Math.cos(p.a) * p.v * .7), y: p.y + (i ? (rnd(s) - .5) * 5 : Math.sin(p.a) * p.v * .7), fx: e.x, fy: e.y, r: 1.1, left: 1.6, max: 1.6, burn: false, ink: true }); else if (k === 3) for (let i = 0; i < 3; i++) s.bombs.push({ id: s.nextId++, x: p.x + (rnd(s) - .5) * 6, y: p.y + (rnd(s) - .5) * 6, fx: e.x, fy: e.y, r: 1.2, left: 1.7, max: 1.7, burn: s.land > s.total * .08 }); else if (s.foes.length < 5) { const t = k === 2 ? 'berg' : 'jelly', b = s.foes.length; addFoe(s, t); if (s.foes.length > b) { const o = s.foes.at(-1), q = [e.x + Math.cos(a) * 1.4, e.y + Math.sin(a) * 1.4]; if (at(s, ...q) === WATER) [o.x, o.y] = q; } } e.n = !e.n; s.events.push({ k: 'roar', x: e.x, y: e.y }); }
+    if (e.cd <= 0) { const k = s.world % 5; e.cd = 4.6 - s.pct / 40; if (k === 1 || k === 4 || k === 0 && e.n) for (let i = 0; i < 3; i++) s.bombs.push({ id: s.nextId++, x: p.x + (i ? (rnd(s) - .5) * 5 : Math.cos(p.a) * p.v * .7), y: p.y + (i ? (rnd(s) - .5) * 5 : Math.sin(p.a) * p.v * .7), fx: e.x, fy: e.y, r: 1.1, left: 1.6, max: 1.6, burn: false, ink: true }); else if (k === 3) for (let i = 0; i < 3; i++) s.bombs.push({ id: s.nextId++, x: p.x + (rnd(s) - .5) * 6, y: p.y + (rnd(s) - .5) * 6, fx: e.x, fy: e.y, r: 1.2, left: 1.7, max: 1.7, burn: s.land > s.total * .08 }); else if (s.foes.length < 5) { const t = k === 2 ? 'berg' : 'jelly', b = s.foes.length; addFoe(s, t); if (s.foes.length > b) { const o = s.foes.at(-1), q = [e.x + Math.cos(a) * 1.4, e.y + Math.sin(a) * 1.4]; if (at(s, ...q) === WATER) [o.x, o.y] = q; } } e.n = !e.n; s.events.push({ k: 'roar', x: e.x, y: e.y }); }
   }
   bounce(s, e, dt);
 }

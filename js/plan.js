@@ -7,9 +7,10 @@ export function solver(s, slack = 2) {
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { let l = 0, r = 0; for (let b = 0; b < F; b++) for (let a = 0; a < F; a++) { const g = s.g[(j * F + b) * s.w + i * F + a]; l += g === LAND; r += g === REEF; } base[j * w + i] = r ? REEF : l > 1 ? LAND : WATER; }
   const X = k => (k % w + .5) * G, Y = k => ((k / w | 0) + .5) * G, cell = q => Math.floor(q.y / G) * w + Math.floor(q.x / G), far = (k, q) => Math.hypot(X(k) - q.x, Y(k) - q.y), disc = r => { const l = [], n = Math.ceil(r / G); for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) if (Math.hypot(i, j) * G <= r) l.push(j * w + i); return l; }, B = disc(R), edge = new Uint8Array(w * h);
   for (let k = 0; k < base.length; k++) if (base[k] === REEF) for (const d of disc(R + .7)) if (k + d >= 0 && k + d < edge.length && Math.abs((k + d) % w - k % w) < 9) edge[k + d] = 1;
-  const ok = new Array(1 << m), min = new Array(1 << m).fill(9); min[0] = 0; const pick = b => need.filter((_, i) => b >> i & 1).map(i => all[i]);
-  for (let b = 1; b < 1 << m; b++) ok[b] = (rest) => !verdict(pick(b), pick(rest)); const good = b => ok[b]((1 << m) - 1) && !(pick(b).some(q => q.t === 's') && pick(b).filter(q => q.t === 's').length < all.filter(q => q.t === 's').length);
-  const valid = []; for (let b = 1; b < 1 << m; b++) if (good(b)) valid.push(b); for (let b = 1; b < 1 << m; b++) for (const v of valid) if ((v & b) === v) min[b] = Math.min(min[b], 1 + min[b ^ v]);
+  // Ob eine Gruppe zusammen darf, haengt davon ab, wer noch da ist (die Entenmama nimmt alle uebrigen Kueken mit)
+  const pick = b => need.filter((_, i) => b >> i & 1).map(i => all[i]), memo = new Map(), fits = (v, rest) => { const k = v * 1024 + rest; let r = memo.get(k); if (r === undefined) memo.set(k, r = !verdict(pick(v), pick(rest))); return r; };
+  const parts = rest => { const l = []; for (let v = rest; v; v = (v - 1) & rest) if (fits(v, rest)) l.push(v); return l.reverse(); };
+  const min = new Array(1 << m).fill(9); min[0] = 0; for (let r = 1; r < 1 << m; r++) for (const v of parts(r)) min[r] = Math.min(min[r], 1 + min[r ^ v]);
   // Ein Bogen um die Gruppe v: Weg vom Ufer zu allen Mitgliedern, verbreitert; die Aussenkante ist die Schnur
   function loop(g, rest, v) {
     const inn = pick(v), out = all.filter((q, i) => q.t === 'm' || rest >> need.indexOf(i) & 1 && !(v >> need.indexOf(i) & 1)), bad = k => edge[k] || out.some(q => far(k, q) < SAFE), tree = new Set(), todo = new Set(inn.map(cell)); let src = []; for (let k = w; k < g.length - w; k++) if (g[k] === LAND && D.some(d => g[k + d] === WATER)) src.push(k);
@@ -21,11 +22,11 @@ export function solver(s, slack = 2) {
     const g2 = g.slice(); for (let k = 0; k < g.length; k++) if (reg[k]) g2[k] = LAND; const lab = new Int32Array(g.length), sz = [0]; for (let k = 0; k < g.length; k++) if (g2[k] === WATER && !lab[k]) { const id = sz.length, st = [k]; lab[k] = id; let c = 0; while (st.length) { const q = st.pop(); c++; for (const d of D) if (g2[q + d] === WATER && !lab[q + d]) { lab[q + d] = id; st.push(q + d); } } sz.push(c); } const big = sz.indexOf(Math.max(...sz)); for (let k = 0; k < g.length; k++) if (g2[k] === WATER && lab[k] !== big) g2[k] = LAND; if (out.some(q => g2[cell(q)] !== WATER)) return null;
     return { g: g2, path: S, len, v };
   }
-  let work = 0; const dfs = (g, rest, left) => { if (!rest) return []; if (min[rest] > left) return null; for (const v of valid.filter(v => (v & rest) === v && min[rest ^ v] < left).sort((a, b) => pick(b).length - pick(a).length)) { if (++work > 5000) return null; const l = loop(g, rest, v); if (!l) continue; const r = dfs(l.g, rest ^ v, left - 1); if (r) return [l, ...r]; } return null; };
+  let work = 0; const dfs = (g, rest, left) => { if (!rest) return []; if (min[rest] > left) return null; for (const v of parts(rest).filter(v => min[rest ^ v] < left).sort((a, b) => pick(b).length - pick(a).length)) { if (++work > 5000) return null; const l = loop(g, rest, v); if (!l) continue; const r = dfs(l.g, rest ^ v, left - 1); if (r) return [l, ...r]; } return null; };
   const full = (1 << m) - 1;
   return { min: min[full], solve(max = min[full] + slack) { for (let d = min[full]; d <= max; d++) { work = 0; const r = dfs(base, full, d); if (r) return r; } return null; },
     // Anteil der ersten Zuege, mit denen die Bestzahl noch klappt: je kleiner, desto mehr muss man ueberlegen
-    ease(n) { let a = 0, b = 0; for (const v of valid) { const l = loop(base, full, v); if (!l) continue; b++; work = 0; if (min[full ^ v] < n && dfs(l.g, full ^ v, n - 1)) a++; } return b ? a / b : 1; } };
+    ease(n) { let a = 0, b = 0; for (const v of parts(full)) { const l = loop(base, full, v); if (!l) continue; b++; work = 0; if (min[full ^ v] < n && dfs(l.g, full ^ v, n - 1)) a++; } return b ? a / b : 1; } };
 }
 // Spielt den Plan mit den echten Regeln; der Otter startet jeden Bogen an seinem Ufer
 export function drive(s, plan, v = 9, pause = 0) {

@@ -1,0 +1,12 @@
+// Logbuch: Wer schon gerettet wurde, welche Seetiere es gibt, und Abzeichen mit Muschellohn.
+export const PALS = [['k', 'Küken', 'Kommt mit jedem mit, nur nicht mit dem Fuchs.'], ['s', 'Schaf', 'Die ganze Herde in einen Bogen.'], ['f', 'Fuchs', 'Nie mit Küken, außer der Hund passt auf.'], ['h', 'Hund', 'Passt auf, dass alle brav sind.'], ['b', 'Bär', 'Will seine Ruhe: immer allein.'], ['e', 'Entenmama', 'Kommt nur, wenn alle Küken mitkommen.'], ['c', 'Katze', 'Fährt nie mit dem Hund.'], ['p', 'Pinguin', 'Reist immer genau zu zweit.']];
+export const FOES = [['jelly', 'Qualle', 'Treibt gemütlich herum. Zieh Land um sie, dann ist sie weg.'], ['shark', 'Hai', 'Wackelt, bevor er losschießt. Dann ausweichen.'], ['puffer', 'Kugelfisch', 'Wird plötzlich groß. Abstand halten.'], ['crab', 'Krabbe', 'Läuft am Ufer entlang.'], ['berg', 'Eisberg', 'Groß und langsam.'], ['vent', 'Feuerschlot', 'Wirft Glut in die roten Kreise.'], ['kraken', 'Krake', 'Bewacht die Sonnenperle. Mach sein Meer zu Land.']];
+// [Kennung, Bild, Name, Text, Wert aus den Zahlen, Ziel, Lohn]
+export const BADGES = [
+  ['erst', '🛟', 'Erste Rettung', 'Löse dein erstes Meer', n => n.solved, 1, 20], ['m15', '🧭', 'Seebär', 'Löse 15 Meere', n => n.solved, 15, 80], ['m30', '⛵', 'Weltumsegler', 'Löse 30 Meere', n => n.solved, 30, 150], ['m60', '🏆', 'Meister aller Meere', 'Löse alle 60 Meere', n => n.solved, 60, 500],
+  ['s45', '⭐', 'Sternsammler', 'Sammle 45 Sterne', n => n.stars, 45, 80], ['s100', '🌟', 'Sternenfischer', 'Sammle 100 Sterne', n => n.stars, 100, 200], ['s180', '✨', 'Vollkommen', 'Alle 180 Sterne', n => n.stars, 180, 800],
+  ['f50', '🏡', 'Volles Haus', '50 Freunde daheim', n => n.folk, 50, 100], ['f200', '🏘️', 'Inselstadt', '200 Freunde daheim', n => n.folk, 200, 300], ['per', '🐙', 'Krakenschreck', 'Alle 10 Sonnenperlen', n => n.pearls, 10, 400],
+  ['bau', '🔨', 'Baumeister', 'Alle Gebäude voll ausgebaut', n => n.built, n => n.parts, 300], ['hut', '🎩', 'Modeotter', '6 Hüte besitzen', n => n.hats, 6, 120],
+  ['end', '♾️', 'Uferlos', '10 Meere am Stück im Endlosmodus', n => n.endless, 10, 200], ['tag', '🔥', 'Stammgast', 'Tagesmeer 3 Tage in Folge', n => n.streak, 3, 120], ['tag7', '📅', 'Treue Seele', 'Tagesmeer 7 Tage in Folge', n => n.streak, 7, 300],
+];
+export const rated = n => BADGES.map(([id, icon, name, text, val, need, pay]) => { const goal = typeof need === 'function' ? need(n) : need, v = Math.min(goal, val(n)); return { id, icon, name, text, v, goal, pay, done: v >= goal }; });

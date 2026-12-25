@@ -1,4 +1,4 @@
-// Vorgaben fuer die Meere. who: Freunde (k Kueken, s Schaf, f Fuchs, h Hund, b Baer, m Mine). Die Plaetze sucht tools/bake.mjs und schreibt sie in js/places.js.
+// Vorgaben fuer die Meere. who: Freunde (k Kueken, s Schaf, f Fuchs, h Hund, b Baer, c Katze, p Pinguin, e Entenmama, m Mine). Die Plaetze sucht tools/bake.mjs und schreibt sie in js/places.js.
 const M = (name, w, h, x) => ({ name, w, h, shape: 'rund', land: [[0, 0, 1.9]], thread: 34, ...x });
 // Hochkant wie ein Handy, damit das ganze Meer gross auf den Bildschirm passt; im Querformat dreht create() es um
 const tall = l => { const a = Math.sqrt(l.w * l.h); return { ...l, w: Math.min(24, Math.round(a * .76)), h: Math.min(39, Math.round(a * 1.2)) }; };
@@ -13,8 +13,26 @@ export const SPECS = [
   M('Lavakrake', 32, 34, { shape: 'eckig', boss: 1, goal: 66, foes: { kraken: 1, puffer: 1 }, thread: 40 }),
   M('Lichterhafen', 32, 36, { shape: 'kreuz', who: 'kkssf', foes: { shark: 1, jelly: 2 }, crabs: 1 }), M('Neonherde', 32, 36, { who: 'ksssfh', foes: { shark: 1, puffer: 1 } }), M('Zwei Bären', 32, 36, { shape: 'acht', land: [[0, 0, 1.9]], who: 'kkbbf', foes: { shark: 1, jelly: 2 } }), M('Nachtwache', 34, 36, { shape: 'herz', land: [[0, .1, 2]], who: 'kkssfbm', foes: { shark: 2, puffer: 1 } }), M('Die letzten Sechs', 32, 35, { who: 'kkfhbmm', foes: { shark: 1, berg: 1, vent: 1 } }),
   M('König der Tiefe', 34, 36, { boss: 1, foes: { kraken: 1, shark: 1, jelly: 1 }, crabs: 1, thread: 42 }),
-].map((l, i) => ({ ...tall(l), thread: l.boss ? l.thread : (l.who.length > 4 || /sss/.test(l.who) ? 40 : 35), world: i / 6 | 0 }));
+  // Herbstwald: die Entenmama
+  M('Mama Ente', 26, 30, { who: 'kke', foes: { jelly: 2 } }), M('Entenfamilie', 30, 33, { shape: 'klee', who: 'kkkke', foes: { puffer: 1, jelly: 1 } }), M('Fuchsbau', 28, 33, { who: 'kkfe', foes: { puffer: 1, jelly: 1 }, crabs: 1 }), M('Laubwirbel', 30, 34, { shape: 'welle', who: 'kkess', foes: { shark: 1, jelly: 1 } }), M('Kürbisfest', 30, 34, { shape: 'eckig', who: 'kkefhb', foes: { shark: 1, puffer: 1 } }),
+  M('Moderkrake', 30, 34, { shape: 'klee', boss: 1, goal: 70, foes: { kraken: 1, jelly: 2 }, thread: 40 }),
+  // Pilzwald: die Katze
+  M('Miau', 28, 32, { who: 'kch', foes: { jelly: 2 } }), M('Katzenwäsche', 30, 34, { shape: 'stern', who: 'cckhh', foes: { puffer: 2 } }), M('Glühwürmchen', 30, 34, { who: 'kkfhc', foes: { vent: 1, jelly: 1 } }), M('Hexenring', 32, 35, { shape: 'ring', land: [[0, .62, 2]], who: 'ksschf', foes: { shark: 1, puffer: 1 } }), M('Schnurren und Brummen', 32, 36, { shape: 'klee', who: 'kkecbhm', foes: { puffer: 1, shark: 1 }, crabs: 1 }),
+  M('Sporenkrake', 32, 34, { shape: 'stern', boss: 1, goal: 68, foes: { kraken: 1, puffer: 1 }, thread: 40 }),
+  // Polarnacht: die Pinguine
+  M('Zu zweit', 28, 32, { who: 'ppkk', foes: { berg: 1, jelly: 1 } }), M('Watschelgang', 30, 34, { shape: 'bohne', land: [[-.35, 0, 2]], who: 'ppppk', foes: { berg: 2 } }), M('Polarfuchs', 30, 34, { who: 'ppkkf', foes: { berg: 1, shark: 1 } }), M('Nordlicht', 32, 36, { shape: 'stern', who: 'ppsskb', foes: { berg: 2, jelly: 1 } }), M('Eisparty', 32, 36, { shape: 'acht', who: 'ppppchm', foes: { berg: 1, shark: 1 } }),
+  M('Frostkrake', 32, 34, { boss: 1, goal: 70, foes: { kraken: 1, berg: 2 }, thread: 40 }),
+  // Bonbonland
+  M('Zuckerwatte', 30, 34, { shape: 'herz', land: [[0, .1, 2]], who: 'kkecpp', foes: { puffer: 1, jelly: 2 } }), M('Lakritzschnecke', 32, 36, { shape: 'welle', who: 'sskfch', foes: { shark: 1, puffer: 1 } }), M('Brausebad', 32, 36, { shape: 'klee', who: 'ppkefhm', foes: { vent: 1, jelly: 2 } }), M('Kaugummiblase', 30, 34, { shape: 'ring', land: [[0, .62, 2]], who: 'kkbbcp p', foes: { puffer: 2 }, crabs: 1 }), M('Naschkatzen', 32, 36, { shape: 'eckig', thread: 46, who: 'ccsshkk', foes: { shark: 1, puffer: 1 }, crabs: 1 }),
+  M('Zuckerkrake', 32, 36, { shape: 'herz', boss: 1, goal: 68, foes: { kraken: 1, puffer: 1, jelly: 1 }, thread: 42 }),
+  // Sternenmeer
+  M('Sternschnuppe', 32, 36, { shape: 'stern', thread: 46, who: 'ppcehkk', foes: { shark: 1, jelly: 2 } }), M('Mondbucht', 32, 36, { shape: 'bohne', land: [[-.4, .1, 2]], thread: 46, who: 'kkefhbm', foes: { vent: 1, shark: 1 } }), M('Kometenschweif', 32, 36, { shape: 'sanduhr', land: [[0, .55, 2]], who: 'sscpphm', foes: { shark: 1, puffer: 1 } }), M('Milchstraße', 34, 36, { shape: 'welle', thread: 46, who: 'ppppfkk', foes: { berg: 1, shark: 1, vent: 1 } }), M('Alle unter Sternen', 34, 36, { shape: 'klee', thread: 46, who: 'kesfhpp', foes: { shark: 2, puffer: 1 }, crabs: 1 }),
+  M('Herz des Sturms', 34, 36, { shape: 'stern', boss: 1, goal: 70, foes: { kraken: 1, shark: 1, puffer: 1, jelly: 1 }, crabs: 1, thread: 44 }),
+].map((l, i) => ({ ...tall(l), who: l.who?.replace(/ /g, ''), thread: l.boss || l.thread > 34 ? l.thread : (l.who.length > 4 || /sss/.test(l.who) ? 40 : 35), world: i / 6 | 0 }));
 const W = ['kkk', 'kkss', 'kkfs s', 'kkffh', 'kssb', 'kkfhm', 'kkssf', 'kkfbh', 'ksssfm', 'kkkffh', 'kkssfb', 'kssfhbm', 'kkffhbm', 'kkbbfh'], Q = [['rund', [0, 0, 1.9]], ['eckig', [0, .05, 1.9]], ['bohne', [-.35, 0, 2]], ['welle', [0, 0, 1.9]], ['herz', [0, .1, 2]], ['ring', [0, .62, 2]], ['rund', [0, .3, 2]], ['acht', [0, 0, 1.9]]];
 const E = [{ jelly: 2 }, { jelly: 1, puffer: 1 }, { shark: 1, jelly: 1 }, { berg: 2, jelly: 1 }, { vent: 1, jelly: 2 }, { shark: 1, puffer: 2 }, { berg: 1, shark: 1, vent: 1 }, { shark: 2, puffer: 1 }];
 // Endlos und Tagesmeer nehmen reihum aus diesen Meeren
-export const ENDLESS = Array.from({ length: 42 }, (_, i) => { const d = i % 14, [shape, land] = Q[(i * 5 + (i / 14 | 0) * 3) % 8]; return tall(M('Meer', 28 + Math.min(4, d / 2 | 0), 32 + Math.min(4, d / 3 | 0), { who: W[d].replace(' ', ''), thread: d > 7 ? 40 : 36, shape, land: [land], foes: E[Math.min(7, (d / 2 | 0) + i % 2)], crabs: d > 7 ? 1 : 0, world: (i * 3 + (i / 14 | 0)) % 5 })); });
+export const ENDLESS = Array.from({ length: 42 }, (_, i) => { const d = i % 14, [shape, land] = Q[(i * 5 + (i / 14 | 0) * 3) % 8]; return tall(M('Meer', 28 + Math.min(4, d / 2 | 0), 32 + Math.min(4, d / 3 | 0), { who: W[d].replace(' ', ''), thread: d > 7 ? 40 : 36, shape, land: [land], foes: E[Math.min(7, (d / 2 | 0) + i % 2)], crabs: d > 7 ? 1 : 0, world: (i * 3 + (i / 14 | 0)) % 10 })); });
+// Dazu Meere mit den neuen Tieren
+const N = ['kke', 'kch', 'ppkk', 'kkfe', 'cchhk', 'ppppf', 'kkess', 'kkfhc', 'ppbkk', 'kkecpp', 'sskfch', 'ppkefh', 'kkecbh', 'ppcehk', 'kkefhm', 'sscpph', 'ppppfkk', 'kesfhpp'];
+ENDLESS.push(...N.map((who, i) => { const [shape, land] = Q[(i * 3 + 2) % 8]; return tall(M('Meer', 29 + (i / 4 | 0), 33 + (i / 6 | 0), { who, thread: who.length > 6 ? 46 : who.length > 4 ? 40 : 36, shape, land: [land], foes: E[(i + 1) % 8], crabs: i > 11 ? 1 : 0, world: (i * 3 + 5) % 10 })); }));

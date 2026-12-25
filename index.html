@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Uferlos</title>
-<meta name="claude:search" content="Uferlos ist ein 3D-Spiel für Handy und PC mit Köpfchen und Nervenkitzel. Ein Otter malt mit seiner Schnur Inseln ins Meer und rettet Küken, Schafe, Füchse und Bären. Wer darf mit wem in einen Bogen? 30 Meere in fünf Welten, Kraken, eine wachsende Heimatinsel, Endlosmodus und Tagesmeer.">
+<meta name="claude:search" content="Uferlos ist ein 3D-Spiel für Handy und PC mit Köpfchen und Nervenkitzel. Ein Otter malt mit seiner Schnur Inseln ins Meer und rettet Küken, Schafe, Füchse und Bären. Wer darf mit wem in einen Bogen? 60 Meere in zehn Welten, Kraken, Abzeichen, eine wachsende Heimatinsel, Endlosmodus und Tagesmeer.">
 <meta name="description" content="Mal mit dem Daumen Inseln ins Meer und rette deine Freunde. 3D-Spiel für Handy und PC.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0f86c4">
@@ -33,12 +33,15 @@
 
 <main id="home" class="screen">
   <h1>Uferlos</h1>
-  <div id="stats"><span><b id="purse"></b> 🐚</span><span><b id="people"></b> 🏡</span><span id="suns" aria-label="Sonnenperlen"></span></div>
+  <div id="stats"><span><b id="purse"></b> 🐚</span><span><b id="people"></b> 🏡</span><span><i class="star"></i> <b id="starn"></b></span></div>
+  <div id="progress"><i id="pfill"></i><b id="ptext"></b></div>
   <button id="go" class="big">Losschwimmen</button>
-  <nav><button id="tobuild">Bauen</button><button id="todress">Otter</button><button id="tomap">Seekarte</button></nav>
+  <nav><button id="tobuild">Bauen</button><button id="todress">Otter</button><button id="tomap">Seekarte</button><button id="tobook">Logbuch</button></nav>
+  <nav><button id="today2">Tagesmeer</button></nav>
   <nav class="low"><button id="gear">Einstellungen</button><button id="share">Teilen</button><button id="install">Installieren</button></nav>
 </main>
-<section id="map" class="screen"><header><button class="back" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Seekarte</h2><span><em class="star"></em><b id="all"></b></span></header><nav id="extra"><button id="toend">Endlos <small id="rec"></small></button><button id="today">Tagesmeer</button></nav><div id="sea"></div></section>
+<section id="map" class="screen"><header><button class="back" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Seekarte</h2><span><em class="star"></em><b id="all"></b></span></header><nav id="extra"><button id="toend">Endlos <small id="rec"></small></button><button id="today">Tagesmeer</button></nav><div id="sea"></div><button id="onward" class="big">Weiter</button></section>
+<section id="book" class="screen"><header><button class="back" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Logbuch</h2><span><b id="coins2"></b> 🐚</span></header><div class="scroll"><h3>Abzeichen</h3><ul id="badges"></ul><h3>Freunde</h3><ul id="pals" class="cards"></ul><h3>Im Meer</h3><ul id="beasts" class="cards"></ul></div></section>
 <section id="shop" class="screen"><header><button class="back" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Bauen</h2><span><b id="money"></b> 🐚</span></header><ul id="shoplist"></ul></section>
 <section id="dress" class="screen"><div class="sheet"><header><button class="back" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Otter</h2><span><b id="coins"></b> 🐚</span></header><div id="hats"></div><div id="cords"></div></div></section>
 <section id="card" class="screen card"><div class="sheet"><h2 id="ch"></h2><div id="cp"></div><div id="ct"></div></div><button id="ok" class="big">Verstanden</button></section>
@@ -49,7 +52,7 @@
     <div>Vibration<span id="buzz" class="pick"><button data-v="true">an</button><button data-v="false">aus</button></span></div>
   </div></section>
 <section id="pause" class="screen card"><h2 id="pt"></h2><ul id="rules"></ul><button id="resume" class="big">Weiter</button><nav><button id="restart">Neu starten</button><button id="quit">Nach Hause</button></nav><nav><button id="sound">Einstellungen</button></nav></section>
-<section id="end" class="screen card"><div id="three"></div><h2 id="head"></h2><ul id="facts"></ul><p id="moved"></p><p id="note"></p><nav id="nx"><button id="next" class="big">Nächstes Meer</button><button id="retry">Nochmal</button><button id="homeb">Nach Hause</button></nav></section>
+<section id="end" class="screen card"><div id="three"></div><h2 id="head"></h2><ul id="facts"></ul><p id="moved"></p><p id="note"></p><nav id="nx"><button id="next" class="big">Nächstes Meer</button><button id="brag">Ergebnis teilen</button><button id="retry">Nochmal</button><button id="homeb">Nach Hause</button></nav></section>
 <div id="toast" role="status"></div>
 <script type="module" src="js/main.js"></script>
 </body>
